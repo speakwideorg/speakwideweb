@@ -11,13 +11,17 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Deploy to staging EC2
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: 51.20.212.24
-          username: ubuntu
-          key: ${{ secrets.STAGING_EC2_SSH_KEY }}
-          fingerprint: SHA256:f7JATD8ugyzIgzoDVO7JAQJtb8P8H9a52JuUSiKs5WA
-          command_timeout: 30m
-          script: /usr/local/bin/deploy-speakwide-staging.sh web
+        env:
+          STAGING_EC2_SSH_KEY: ${{ secrets.STAGING_EC2_SSH_KEY }}
+          STAGING_EC2_HOST: ${{ secrets.STAGING_EC2_HOST }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$STAGING_EC2_SSH_KEY" > ~/.ssh/staging_ec2
+          chmod 600 ~/.ssh/staging_ec2
+          printf '%s %s\n' "$STAGING_EC2_HOST" 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDqouyos03YcUFObHGWOjME8BtZqCavC8AKOOPyIY5ekjfabxixqD4UratRd+7IHNG1gJVAGu2IsUi35Cw2lN0aSAk259nqbQDO8wkXTiDK92FjmiFfESLx2jjXCo16b2AEAxALL+uzNZrDn5buLgDTFHVuBFYQtYntU/WNB+Y1FpNRj6nHkhBu5oSfsnuWHLM//h/nGsIQtshpQRWmOASojGbJyUyc7AFk2SoLCe412DwyXkADNK8CP9UndWhelEaXH9cqMmzBFvoOdYFjlrcnp5z/amqjdvgMUu12+M54FFJkCd9Oewg4HliLDXddVe+Ke+8lBAbifNLkh0l7Jk3Q91s4wlvOStc3wN2yMdAjzpAyGqsYQ1jOr93fsMK0IDPKScceYwojF74aK99Epqnl2FRJpdcqcHNh/KPtp0eXGy3yzeVFb+MbKrGe5pIalM8dSP2N+JxU8OuIPEiECb8Ajob2y7WZ+EXya3L/XkZCUcmaheEPn1jA6iOVuK75k68= root@ip-10-0-6-191' > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          ssh -i ~/.ssh/staging_ec2 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o ConnectTimeout=30 ubuntu@"$STAGING_EC2_HOST" /usr/local/bin/deploy-speakwide-staging.sh web
