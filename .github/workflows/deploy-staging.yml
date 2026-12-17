@@ -18,6 +18,6 @@ jobs:
           host: ${{ secrets.STAGING_EC2_HOST }}
           username: ubuntu
           key: ${{ secrets.STAGING_EC2_SSH_KEY }}
-          fingerprint: SHA256:iM6LlyFkHFH+GhdYQP4/4528fmdtKZOM/wfqoX3/0Dk
+          fingerprint: SHA256:f7JATD8ugyzIgzoDVO7JAQJtb8P8H9a52JuUSiKs5WA
           command_timeout: 30m
           script: /usr/local/bin/deploy-speakwide-staging.sh web
