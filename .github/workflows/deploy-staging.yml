@@ -1,0 +1,23 @@
+name: Deploy staging web
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: speakwideweb-staging
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to staging EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.STAGING_EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.STAGING_EC2_SSH_KEY }}
+          fingerprint: SHA256:iM6LlyFkHFH+GhdYQP4/4528fmdtKZOM/wfqoX3/0Dk
+          command_timeout: 30m
+          script: /usr/local/bin/deploy-speakwide-staging.sh web
