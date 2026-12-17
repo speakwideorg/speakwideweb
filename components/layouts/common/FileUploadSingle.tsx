@@ -15,6 +15,7 @@ export interface IFileUpload extends Omit<BoxProps, 'onChange'> {
 
   size?: number;
   error?: string;
+  disabled?: boolean;
 }
 
 const validateFileType = (fileType: string, accept: string) => {
@@ -38,6 +39,7 @@ function FileUploadSingle({
 
   sx,
   error,
+  disabled = false,
   ...rest
 }: IFileUpload) {
   const [selectedFile, setSelectedFile] = useState<File | null>();
@@ -107,24 +109,26 @@ function FileUploadSingle({
             />
           }
 
-          <IconButton
-            onClick={handleRemoveFile}
-            size='small'
-            sx={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              backgroundColor: 'rgba(0, 0, 0, 0.6)',
-              color: 'white',
-              width: 24,
-              height: 24,
-              '&:hover': {
-                backgroundColor: 'rgba(0, 0, 0, 0.8)',
-              },
-            }}
-          >
-            <CloseIcon fontSize='small' />
-          </IconButton>
+          {!disabled && (
+            <IconButton
+              onClick={handleRemoveFile}
+              size='small'
+              sx={{
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                color: 'white',
+                width: 24,
+                height: 24,
+                '&:hover': {
+                  backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                },
+              }}
+            >
+              <CloseIcon fontSize='small' />
+            </IconButton>
+          )}
 
           <Box
             sx={{
@@ -149,6 +153,7 @@ function FileUploadSingle({
         className='fileiconBtn'
         tabIndex={-1}
         startIcon={fileIcon}
+        disabled={disabled}
         disableRipple
       >
         <Typography variant='caption' className='uplaodFileTxt'>
@@ -160,6 +165,7 @@ function FileUploadSingle({
         <input
           type='file'
           accept={accept}
+          disabled={disabled}
           onChange={handleFileChange}
           style={{
             clip: 'rect(0 0 0 0)',

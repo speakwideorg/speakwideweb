@@ -26,9 +26,18 @@ export default function UpgradePlan() {
 
   const isUser = Boolean(userData?._id);
 
-  const isShared = userData?.subscriptionDetails?.isSheared;
+  const planTitle =
+    subscriptionData?.planName ||
+    userData?.subscriptionDetails?.planDetails?.title ||
+    interpreterData?.subscriptionDetails?.planDetails?.title ||
+    (userData?.subscriptionDetails as any)?.planTitle ||
+    (interpreterData?.subscriptionDetails as any)?.planTitle ||
+    'NA';
 
-  // console.log(isShared, '***');
+  const planPrice =
+    subscriptionData?.transactionAmount ??
+    userData?.subscriptionDetails?.planDetails?.price ??
+    interpreterData?.subscriptionDetails?.planDetails?.price;
 
   return (
     <UpgradePlanStack className='cmn-gradiant'>
@@ -42,13 +51,7 @@ export default function UpgradePlan() {
               gap={1}
               className='upgrade-plan-stack'
             >
-              <Chip
-                label={
-                  isShared
-                    ? userData?.subscriptionDetails?.planDetails.title
-                    : subscriptionData?.planName?.toUpperCase() || 'NA'
-                }
-              />
+              <Chip label={planTitle.toUpperCase()} />
               <Link
                 href={isUser ? '/user/payment/pricing' : '/interpreter/payment/pricing'}
                 className='plan-link'
@@ -69,9 +72,9 @@ export default function UpgradePlan() {
                 Expiration Date
               </Typography>
               <Typography variant='body1' fontWeight={500}>
-                {subscriptionData
+                {subscriptionData?.currentPeriodEnd
                   ? dayjs(subscriptionData?.currentPeriodEnd).format('MMMM D, YYYY')
-                  : 'NA'}
+                  : 'N/A'}
               </Typography>
             </Stack>
           </Grid2>
@@ -88,7 +91,11 @@ export default function UpgradePlan() {
                 Price
               </Typography>
               <Typography variant='body1' fontWeight={500}>
-                {subscriptionData ? `$${subscriptionData?.transactionAmount}` : 'NA'}
+                {planPrice !== undefined && planPrice !== null
+                  ? Number(planPrice) === 0
+                    ? 'Free'
+                    : `$${planPrice}`
+                  : 'N/A'}
               </Typography>
             </Stack>
           </Grid2>

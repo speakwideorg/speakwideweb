@@ -1,6 +1,5 @@
 import { InterpreterDashboardMainWrapper } from '@/styles/StyledComponents/DashboardMainTabStyled';
 import { IDynamicTabsProps, ITabPanelProps } from '@/typescript/interface/commonall.interface';
-import CustomPagination from '@/ui/CustomPagination/CustomPagination';
 import { Box, Tab, Tabs, Typography } from '@mui/material';
 import React from 'react';
 
@@ -41,8 +40,6 @@ const InterpreterSessionHistoryMain: React.FC<IDynamicTabsProps> = ({ tabs, clas
           {tab.content}
         </DynamicTabPanel>
       ))}
-
-      <CustomPagination count={10} position='start' />
     </InterpreterDashboardMainWrapper>
   );
 };

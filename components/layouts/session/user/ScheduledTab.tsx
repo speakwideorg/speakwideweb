@@ -36,6 +36,7 @@ import { useRouter } from 'next/router';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import InfiniteScroll from 'react-infinite-scroll-component';
+import AppointmentDetailsUser from '@/components/layouts/session/user/AppointmentDetails';
 import ButtonCommon from '../../common/ButtonCommon';
 
 const ScheduledTab = () => {
@@ -43,6 +44,7 @@ const ScheduledTab = () => {
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [detailSessionId, setDetailSessionId] = useState<string | null>(null);
   const [editSession, setEditSession] = useState(false);
   const open = Boolean(anchorEl);
 
@@ -85,10 +87,7 @@ const ScheduledTab = () => {
 
     if (actionLabel === 'Session Details') {
       if (selectedSessionId) {
-        router.replace({
-          pathname: router.pathname,
-          query: { sessionDetail: selectedSessionId },
-        });
+        setDetailSessionId(selectedSessionId);
       }
       return;
     }
@@ -305,6 +304,12 @@ const ScheduledTab = () => {
           </Stack>
         </Box>
       </MuiModalWrapper>
+
+      <AppointmentDetailsUser
+        open={Boolean(detailSessionId)}
+        onClose={() => setDetailSessionId(null)}
+        sessionId={detailSessionId}
+      />
     </TabsWrapperPaper>
   );
 };

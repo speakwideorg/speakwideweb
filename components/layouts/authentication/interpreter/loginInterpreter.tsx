@@ -1,6 +1,6 @@
 import { loginInterpreterApi } from '@/api/functions/auth.api';
 import { storageKeys } from '@/config/constants';
-import { refreshFCMToken } from '@/lib/fcm-helpers';
+import { refreshFCMToken, requestNotificationPermission } from '@/lib/fcm-helpers';
 import { isSubscriptionActiveOrTrial } from '@/lib/functions/_helpers.lib';
 import { getCookie, setCookieClient } from '@/lib/functions/storage.lib';
 import { strictEmailRegex } from '@/lib/regex';
@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Controller, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
+import { useState } from 'react';
 import * as yup from 'yup';
 import ButtonCommon from '../../common/ButtonCommon';
 
@@ -36,8 +37,10 @@ const personaStatus = ['completed', 'approved'];
 
 export default function LoginInterpreter() {
   const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const loginInterpretor = useMutation({
     mutationFn: loginInterpreterApi,
+    onSettled: () => setIsSubmitting(false),
     onSuccess: data => {
       const loginData = data.data;
       if (!loginData.gender) {
@@ -109,7 +112,22 @@ export default function LoginInterpreter() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
-    const deviceToken = getCookie(storageKeys.cookies.fcmToken);
+    setIsSubmitting(true);
+    let deviceToken = getCookie(storageKeys.cookies.fcmToken);
+
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      if (Notification.permission === 'granted' || Notification.permission === 'default') {
+        try {
+          const token = await requestNotificationPermission(true);
+          if (token) {
+            deviceToken = token;
+          }
+        } catch (err) {
+          console.error('❌ [Interpreter Login] Error in requestNotificationPermission:', err);
+        }
+      }
+    }
+
     loginInterpretor.mutate({
       user_name: data.email,
       password: data.password,
@@ -182,7 +200,7 @@ export default function LoginInterpreter() {
               color='primary'
               className='primary-gradiant-btn'
               fullWidth
-              disabled={loginInterpretor.isPending}
+              isLoading={isSubmitting || loginInterpretor.isPending}
             >
               Login
             </ButtonCommon>

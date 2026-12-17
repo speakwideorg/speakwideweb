@@ -7,8 +7,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Socket, io } from 'socket.io-client';
 
 export const useSupportSocket = (userId: string, roomId: string) => {
-  const socketRef = useRef<Socket | null>(null);
+  const [socket, setSocket] = useState<Socket | null>(null);
   const [messages, setMessages] = useState<IChatMsg[]>([]);
+  const socketRef = useRef<Socket | null>(null);
+
   const getAuthToken = () => getCookie(storageKeys.cookies.jwtToken);
 
   useEffect(() => {
@@ -18,51 +20,95 @@ export const useSupportSocket = (userId: string, roomId: string) => {
     if (!token) return;
 
     // Initialize socket connection
-    const socket = io(baseUrl, {
+    const socketInstance = io(baseUrl, {
       transports: ['websocket', 'polling'],
       auth: { 'x-access-token': token },
       reconnection: true,
       reconnectionDelay: 1000,
-      reconnectionAttempts: 5,
+      reconnectionAttempts: 10,
     });
 
-    socketRef.current = socket;
+    socketRef.current = socketInstance;
+    setSocket(socketInstance);
 
-    // Listen for connection
-    socket.on('connect', () => {
-      // console.log('✅ Support socket connected:', socket.id);
-
+    const handleConnect = () => {
       // Emit read message event for support
-      socket.emit('support_read_message', { room_id: roomId });
+      socketInstance.emit('support_read_message', { room_id: roomId });
+    };
+
+    socketInstance.on('connect', handleConnect);
+    if (socketInstance.connected) {
+      handleConnect();
+    }
+
+    const handleNewMessage = (rawMessage: any) => {
+      if (!rawMessage) return;
+
+      const formattedMessage: IChatMsg = {
+        _id: rawMessage._id || `msg-${Date.now()}-${Math.random()}`,
+        sender_id: rawMessage.sender_id || rawMessage.sender_data?._id || '',
+        text: rawMessage.text || '',
+        chat_date: rawMessage.chat_date ? new Date(rawMessage.chat_date) : new Date(),
+        sender_type: rawMessage.sender_type,
+        chat_type: rawMessage.chat_type || 'text',
+        files: rawMessage.files || [],
+        sender_data: rawMessage.sender_data,
+      };
+
+      setMessages(prev => {
+        // Remove temp message matching text and sender
+        const filtered = prev.filter(
+          m =>
+            !(
+              m._id.startsWith('temp-') &&
+              m.text === formattedMessage.text &&
+              m.sender_id === formattedMessage.sender_id
+            )
+        );
+
+        // Check if message already exists by ID
+        const exists = filtered.some(m => m._id === formattedMessage._id);
+        if (exists) return prev;
+
+        return [...filtered, formattedMessage];
+      });
+    };
+
+    // Listen on all possible socket event formats for admin & support messages
+    const eventsToListen = [
+      `${roomId}_${userId}_support_new_message`,
+      `${roomId}_support_new_message`,
+      `${roomId}_new_message`,
+      `support_new_message`,
+      `${roomId}_${userId}_support_dispute_new_message`,
+    ];
+
+    eventsToListen.forEach(event => {
+      socketInstance.on(event, handleNewMessage);
     });
 
-    // Listen for new support messages
-    const newMessageEvent = `${roomId}_${userId}_support_new_message`;
-
-    // console.log(roomId, userId, '***');
-
-    socket.on(newMessageEvent, (message: IChatMsg) => {
-      // console.log('📨 New support message received:', message);
-      setMessages(prev => [...prev, message]);
-    });
-
-    socket.on('disconnect', () => {
+    socketInstance.on('disconnect', () => {
       console.warn('❌ Support socket disconnected');
     });
 
-    socket.on('error', error => {
+    socketInstance.on('error', error => {
       console.error('⚠️ Support socket error:', error);
     });
 
     // Cleanup on unmount
     return () => {
-      socket.off(newMessageEvent);
-      socket.disconnect();
+      eventsToListen.forEach(event => {
+        socketInstance.off(event, handleNewMessage);
+      });
+      socketInstance.off('connect', handleConnect);
+      socketInstance.disconnect();
+      socketRef.current = null;
+      setSocket(null);
     };
   }, [userId, roomId]);
 
   return {
-    socket: socketRef.current,
+    socket,
     messages,
     setMessages,
   };

@@ -1,10 +1,9 @@
 import Wrapper from '@/layout/wrapper/Wrapper';
 import { Box, Card, CardContent, Chip, Container, Grid, Typography } from '@mui/material';
 import { GetServerSideProps } from 'next';
-import Head from 'next/head';
 import NextLink from 'next/link';
 
-interface Article {
+interface IArticle {
   slug: string;
   title: string;
   date: string;
@@ -12,8 +11,8 @@ interface Article {
   category: string;
 }
 
-interface InsightsProps {
-  articles: Article[];
+interface IInsightsProps {
+  articles: IArticle[];
 }
 
 const categoryColors: Record<string, string> = {
@@ -22,21 +21,20 @@ const categoryColors: Record<string, string> = {
   medical: '#388e3c',
   business: '#f57c00',
   industry: '#5B3FA5',
+  healthcare: '#00a86b',
 };
 
-export default function InsightsPage({ articles }: InsightsProps) {
+export default function InsightsPage({ articles }: IInsightsProps) {
   return (
-    <Wrapper isFixedHeader>
-      <Head>
-        <title>Insights | Speakwide</title>
-        <meta
-          name='description'
-          content='Expert guidance on language access, compliance, and interpretation for healthcare, legal, and business professionals.'
-        />
-      </Head>
+    <Wrapper
+      isFixedHeader
+      title='Speakwide Insights | Language Access & Compliance Guidance'
+      description='Expert guidance on language access, compliance, and interpretation for healthcare, legal, and business professionals.'
+      canonical='https://speakwide.com/insights/'
+      url='https://speakwide.com/insights/'
+    >
       <Container maxWidth='lg'>
         <Box py={8}>
-          {/* Header */}
           <Box textAlign='center' mb={6}>
             <Typography variant='h3' component='h1' gutterBottom fontWeight={700}>
               Speakwide Insights
@@ -46,8 +44,6 @@ export default function InsightsPage({ articles }: InsightsProps) {
               legal, and business professionals.
             </Typography>
           </Box>
-
-          {/* Article grid */}
           {articles.length === 0 ? (
             <Typography color='text.secondary' textAlign='center'>
               No articles available yet. Check back soon.
@@ -58,7 +54,7 @@ export default function InsightsPage({ articles }: InsightsProps) {
                 <Grid key={article.slug} item xs={12} sm={6} md={4}>
                   <Card
                     component={NextLink}
-                    href={`/insights/${article.slug}`}
+                    href={`/insights/${article.slug}/`}
                     sx={{
                       height: '100%',
                       display: 'flex',
@@ -69,7 +65,9 @@ export default function InsightsPage({ articles }: InsightsProps) {
                       '&:hover': { boxShadow: 6, transform: 'translateY(-2px)' },
                     }}
                   >
-                    <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <CardContent
+                      sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 1 }}
+                    >
                       <Chip
                         label={article.category.toUpperCase()}
                         size='small'
@@ -108,60 +106,59 @@ export default function InsightsPage({ articles }: InsightsProps) {
   );
 }
 
-// ââ Helpers ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
-
-function fileNameToSlug(filename: string): string {
-  return filename
-    .replace(/\.md$/, '')
-    .replace(/^\d{4}-\d{2}-\d{2}-/, '');
+function rawFileNameToSlug(filename: string): string {
+  return filename.replace(/\.mdx?$/i, '').replace(/^\d{4}-\d{2}-\d{2}-/, '');
 }
 
 function parseFrontmatter(content: string): Record<string, string> {
   const match = content.match(/^---\n([\s\S]*?)\n---/);
   if (!match) return {};
   const result: Record<string, string> = {};
-  match[1].split('\n').forEach(line => {
+  match[1]?.split('\n').forEach(line => {
     const colonIdx = line.indexOf(':');
-    if (colonIdx > -1) {
-      result[line.slice(0, colonIdx).trim()] = line.slice(colonIdx + 1).trim();
-    }
+    if (colonIdx > -1) result[line.slice(0, colonIdx).trim()] = line.slice(colonIdx + 1).trim();
   });
   return result;
 }
 
-// ââ Data fetching âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
-
 export const getServerSideProps: GetServerSideProps = async () => {
+  const articlesMap = new Map<string, IArticle>();
+
   try {
-    const res = await fetch(
-      'https://api.github.com/repos/mgenece/speakwideweb/contents/articles',
-      { headers: { Accept: 'application/vnd.github.v3+json' } },
-    );
-    if (!res.ok) return { props: { articles: [] } };
-
-    const files: Array<{ name: string; download_url: string }> = await res.json();
-    const mdFiles = files.filter(f => f.name.endsWith('.md'));
-
-    const articles = await Promise.all(
-      mdFiles.map(async file => {
-        const contentRes = await fetch(file.download_url);
-        const raw = await contentRes.text();
-        const fm = parseFrontmatter(raw);
-        return {
-          slug: fileNameToSlug(file.name),
-          title: fm.title ?? '',
-          date: fm.date ?? '',
-          excerpt: fm.excerpt ?? '',
-          category: fm.category ?? '',
-        };
-      }),
-    );
-
-    // Sort newest first
-    articles.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-    return { props: { articles } };
+    const res = await fetch('https://api.github.com/repos/mgenece/speakwideweb/contents/articles', {
+      headers: { Accept: 'application/vnd.github.v3+json' },
+    });
+    if (res.ok) {
+      const files: Array<{ name: string; download_url: string | null }> = await res.json();
+      const mdFiles = files.filter(
+        (f): f is { name: string; download_url: string } =>
+          (f.name.endsWith('.md') || f.name.endsWith('.mdx')) && !!f.download_url
+      );
+      await Promise.all(
+        mdFiles.map(async file => {
+          const slug = rawFileNameToSlug(file.name);
+          if (!articlesMap.has(slug)) {
+            const contentRes = await fetch(file.download_url);
+            const raw = await contentRes.text();
+            const fm = parseFrontmatter(raw);
+            articlesMap.set(slug, {
+              slug,
+              title: fm.title ?? '',
+              date: fm.date ?? '',
+              excerpt: fm.excerpt ?? '',
+              category: fm.category ?? 'Industry',
+            });
+          }
+        })
+      );
+    }
   } catch {
-    return { props: { articles: [] } };
+    // GitHub API fallback
   }
+
+  const articles = Array.from(articlesMap.values()).sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+
+  return { props: { articles } };
 };

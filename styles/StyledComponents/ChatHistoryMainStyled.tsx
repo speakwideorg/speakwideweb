@@ -271,6 +271,18 @@ export const ChatHistoryMainStyled = styled(Box)`
               @media (max-width: 599px) {
                 height: calc(100svh - 254px);
               }
+              /* session chat: leave room for the composer / read-only footer */
+              &.with-composer,
+              &.read-only-body {
+                height: calc(100svh - 440px);
+                min-height: 220px;
+                @media (max-width: 899px) {
+                  height: calc(100svh - 325px);
+                }
+                @media (max-width: 599px) {
+                  height: calc(100svh - 344px);
+                }
+              }
               .day-indicator-box {
                 display: flex;
                 justify-content: center;

@@ -1,6 +1,7 @@
 import { addRemoveFavouriteApi } from '@/api/functions/other.api';
 import { getInvoiceApi } from '@/api/functions/pyment';
 import FileDisputeModalContent from '@/components/FileDisputeModalContent/FileDisputeModalContent';
+import AppointmentDetailsUser from '@/components/layouts/session/user/AppointmentDetails';
 import RatingModalContent from '@/components/RatingModalContent/RatingModalContent';
 import { queryKeys } from '@/config/constants';
 import { useInfiniteClientSessionList } from '@/hooks/useInfiniteClientSessionList';
@@ -22,6 +23,8 @@ import MenuStarIcon from '@/ui/Icons/MenuStarIcon';
 import MuiModalWrapper from '@/ui/Modal/MuiModalWrapper';
 import {
   Box,
+  Button,
+  Chip,
   CircularProgress,
   IconButton,
   Menu,
@@ -52,6 +55,7 @@ const CompletedTab = () => {
       itemsPerPage: 10,
     }
   );
+  const [detailSessionId, setDetailSessionId] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -122,12 +126,24 @@ const CompletedTab = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                sessions.map(item => <SessionRow key={item._id} item={item} />)
+                sessions.map(item => (
+                  <SessionRow
+                    key={item._id}
+                    item={item}
+                    onOpenDetails={() => setDetailSessionId(item._id)}
+                  />
+                ))
               )}
             </TableBody>
           </Table>
         </InfiniteScroll>
       </TableContainer>
+
+      <AppointmentDetailsUser
+        open={Boolean(detailSessionId)}
+        onClose={() => setDetailSessionId(null)}
+        sessionId={detailSessionId}
+      />
     </TabsWrapperPaper>
   );
 };
@@ -136,7 +152,13 @@ const CompletedTab = () => {
 /*                               CHILD COMPONENT                              */
 /* -------------------------------------------------------------------------- */
 
-const SessionRow = ({ item }: { item: IClientSession }) => {
+const SessionRow = ({
+  item,
+  onOpenDetails,
+}: {
+  item: IClientSession;
+  onOpenDetails: () => void;
+}) => {
   const router = useRouter();
 
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
@@ -168,7 +190,12 @@ const SessionRow = ({ item }: { item: IClientSession }) => {
   });
 
   const actions = [
-    { label: 'Provide Feedback', key: 'feedback', icon: <MenuFeedbackIcon /> },
+    {
+      label: item.isReviewed ? 'Feedback Submitted' : 'Provide Feedback',
+      key: 'feedback',
+      icon: <MenuFeedbackIcon />,
+      disabled: Boolean(item.isReviewed),
+    },
     { label: 'Raise a Dispute', key: 'dispute', icon: <MenuRaiseIcon /> },
     { label: 'Chat History', key: 'chat', icon: <MenuChatHistoryIcon /> },
     { label: 'Download Invoice', key: 'invoice', icon: <MenuInvoiceIocn /> },
@@ -217,8 +244,18 @@ const SessionRow = ({ item }: { item: IClientSession }) => {
 
   return (
     <>
-      <TableRow hover>
-        <TableCell>{item.session_ref_number}</TableCell>
+      <TableRow hover onClick={onOpenDetails} sx={{ cursor: 'pointer' }}>
+        <TableCell>
+          {item.session_ref_number}
+          {item.hasPendingAdjustment && (
+            <Chip
+              size='small'
+              color='warning'
+              label='Adjustment to review'
+              sx={{ display: 'flex', width: 'fit-content', mt: 0.5 }}
+            />
+          )}
+        </TableCell>
         <TableCell>
           <Typography variant='body1' fontWeight={600}>
             {day}
@@ -249,9 +286,26 @@ const SessionRow = ({ item }: { item: IClientSession }) => {
         </TableCell>
 
         <TableCell align='center'>
-          <IconButton onClick={handleMenuClick} disableRipple>
-            <MenuDotIcon />
-          </IconButton>
+          <Stack direction='row' gap={1} alignItems='center' justifyContent='center'>
+            {item.isReviewed ? (
+              <Chip size='small' color='success' variant='outlined' label='Rated ★' />
+            ) : (
+              <Button
+                variant='contained'
+                color='primary'
+                sx={{ minWidth: '72px', padding: '4px 8px', fontSize: '0.75rem' }}
+                onClick={e => {
+                  e.stopPropagation();
+                  setModalType('rating');
+                }}
+              >
+                Rate
+              </Button>
+            )}
+            <IconButton onClick={handleMenuClick} disableRipple aria-label='session actions'>
+              <MenuDotIcon />
+            </IconButton>
+          </Stack>
         </TableCell>
       </TableRow>
 
@@ -264,8 +318,8 @@ const SessionRow = ({ item }: { item: IClientSession }) => {
           paper: { elevation: 0, component: CustomMenuPaper },
         }}
       >
-        {actions.map(({ label, key, icon }) => (
-          <MenuItem key={key} onClick={() => handleAction(key)}>
+        {actions.map(({ label, key, icon, disabled }) => (
+          <MenuItem key={key} onClick={() => handleAction(key)} disabled={disabled}>
             {icon} {label}
           </MenuItem>
         ))}
@@ -277,7 +331,12 @@ const SessionRow = ({ item }: { item: IClientSession }) => {
         onClose={() => setModalType(null)}
         className='rating-modal'
       >
-        <RatingModalContent handleClose={() => setModalType(null)} sessionId={item._id} />
+        <RatingModalContent
+          handleClose={() => setModalType(null)}
+          sessionId={item._id}
+          interpreterId={item.interpreter_details?._id}
+          sessionFormat={item.format}
+        />
       </MuiModalWrapper>
 
       <MuiModalWrapper

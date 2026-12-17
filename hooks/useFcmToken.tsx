@@ -20,14 +20,18 @@ export const useFcmToken = () => {
 
   const initializeFCM = async () => {
     try {
-      if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
-        console.warn('***Service workers not supported');
+      if (
+        typeof window === 'undefined' ||
+        !('serviceWorker' in navigator) ||
+        !('Notification' in window)
+      ) {
         setIsLoading(false);
         return;
       }
 
       // Check current permission status
-      setNotificationPermission(Notification.permission);
+      const currentPermission = window.Notification?.permission || 'default';
+      setNotificationPermission(currentPermission);
 
       // Request permission and get token
       const fcmToken = await requestNotificationPermission();
@@ -41,7 +45,6 @@ export const useFcmToken = () => {
         const messagingInstance = await messaging();
         if (messagingInstance) {
           const unsubscribe = onMessage(messagingInstance, payload => {
-            console.warn(payload, '***');
             handleFcmMessage({ payload, isEnabled });
           });
 
@@ -49,7 +52,7 @@ export const useFcmToken = () => {
           unsubscribeRef.current = unsubscribe;
         }
       } else {
-        setNotificationPermission(Notification.permission);
+        setNotificationPermission(window.Notification?.permission || 'default');
         setIsEnabled(false);
       }
     } catch (error) {

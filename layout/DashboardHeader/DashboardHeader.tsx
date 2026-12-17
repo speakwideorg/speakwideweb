@@ -1,13 +1,10 @@
 import { mediaUrl } from '@/api/endpoints';
 import NotificationBell from '@/components/layouts/notification/NotificationBell';
-import { storageKeys } from '@/config/constants';
 import { useInterpreterData, useUserData } from '@/hooks/react-query/useVisitor';
 import { useAppDispatch } from '@/hooks/redux/useAppDispatch';
 import assest from '@/json/assest';
-import { stopNotifications } from '@/lib/fcm-helpers';
-import { getCookie } from '@/lib/functions/storage.lib';
+import { performAppLogout } from '@/lib/functions/logout.lib';
 import { inter } from '@/mui-theme/_muiTheme';
-import { logout } from '@/redux-toolkit/slices/userSlice';
 import DashboardIcon from '@/ui/Icons/DashboardIcon';
 import {
   Box,
@@ -329,9 +326,7 @@ const DashboardHeader: React.FC<IheaderProps & BoxProps> = ({
               </MenuItem>
               <MenuItem
                 onClick={async () => {
-                  const token = getCookie(storageKeys.cookies.fcmToken);
-                  if (token) await stopNotifications();
-                  dispatch(logout());
+                  await performAppLogout(dispatch);
                   handleClose();
                 }}
                 disableRipple

@@ -1,9 +1,11 @@
+import { downloadFile } from '@/lib/functions/_helpers.lib';
 import CrossIcon from '@/ui/Icons/CrossIcon';
-import ImageIcon2 from '@/ui/Icons/ImageIcon2'; // Assuming this is your image icon
+import ImageIcon2 from '@/ui/Icons/ImageIcon2';
+import PdfIcon2 from '@/ui/Icons/PdfIcon2';
 import { Download as DownloadIcon } from '@mui/icons-material';
-import { Box, Button, IconButton, InputLabel, Stack, Typography } from '@mui/material';
+import { Box, Button, IconButton, InputLabel, Stack, Tooltip, Typography } from '@mui/material';
 import React, { useEffect, useState } from 'react';
-import FileUploadMultiple from './FileUploadMultiple'; // Your existing component
+import FileUploadMultiple from './FileUploadMultiple';
 
 interface IExistingFile {
   url: string;
@@ -20,29 +22,14 @@ interface IFileUploadMultipleEditProps {
   error?: string;
 }
 
-// Download function (same as before)
-export async function downloadFile(url: string, filename?: string) {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Failed to fetch file');
-
-    const blob = await response.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = filename || url.split('/').pop() || 'download';
-
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-
-    // Clean up
-    window.URL.revokeObjectURL(blobUrl);
-  } catch (error) {
-    console.error('Download failed:', error);
+const formatFileName = (fileName: string) => {
+  if (!fileName) return '';
+  const parts = fileName.split('-');
+  if (parts.length > 1 && !isNaN(Number(parts[0]))) {
+    return parts.slice(1).join('-');
   }
-}
+  return fileName;
+};
 
 export const FileUploadMultipleEdit: React.FC<IFileUploadMultipleEditProps> = ({
   existingFiles = [],
@@ -59,11 +46,10 @@ export const FileUploadMultipleEdit: React.FC<IFileUploadMultipleEditProps> = ({
   // Get file icon based on file type
   const getFileIcon = (filename: string) => {
     const extension = filename?.toLowerCase().split('.').pop();
-    if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(extension || '')) {
-      return <ImageIcon2 />;
+    if (extension === 'pdf') {
+      return <PdfIcon2 />;
     }
-    // You can add more icon types here based on file extensions
-    return <ImageIcon2 />; // Default to image icon
+    return <ImageIcon2 />;
   };
 
   // Handle download
@@ -112,45 +98,87 @@ export const FileUploadMultipleEdit: React.FC<IFileUploadMultipleEditProps> = ({
             alignItems={'center'}
             flexWrap={'wrap'}
             className='file-list-stack'
-            gap={'5px'}
-            sx={{ mb: '8px' }}
+            gap={'10px'}
+            sx={{ mb: '12px' }}
           >
-            {keptFiles.map(file => (
-              <Stack
-                key={file.url}
-                direction={'row'}
-                alignItems={'center'}
-                flexWrap={'wrap'}
-                spacing={'8px'}
-                className='border-stack'
-                sx={{
-                  border: `1px solid rgb(217, 217, 217)`,
-                  borderRadius: '50px',
-                  py: '5px',
-                  pl: '15px',
-                }}
-              >
-                <i className='icon'>{getFileIcon(file.filename)}</i>
-                <Typography variant='body2'>{file.filename}</Typography>
-                <IconButton
-                  size='small'
-                  aria-label='download'
-                  className='download-icon-btn'
-                  onClick={() => handleDownload(file.url, file.filename)}
-                  sx={{ p: 0.5 }}
+            {keptFiles.map(file => {
+              const displayName = formatFileName(file.filename);
+              const isPdf = file.filename?.toLowerCase().endsWith('.pdf');
+              return (
+                <Stack
+                  key={file.url}
+                  direction={'row'}
+                  alignItems={'center'}
+                  spacing={'8px'}
+                  sx={{
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    backgroundColor: 'background.paper',
+                    borderRadius: '24px',
+                    py: '6px',
+                    px: '12px',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                    transition: 'all 0.2s ease-in-out',
+                    '&:hover': {
+                      borderColor: 'primary.main',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                    },
+                    maxWidth: '100%',
+                  }}
                 >
-                  <DownloadIcon fontSize='small' />
-                </IconButton>
-                <Button
-                  disableRipple
-                  aria-label='remove'
-                  className='cross-icon-btn'
-                  onClick={() => handleRemoveExistingFile(file.url)}
-                >
-                  <CrossIcon />
-                </Button>
-              </Stack>
-            ))}
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '50%',
+                      backgroundColor: isPdf ? '#ffefef' : '#eef4ff',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {getFileIcon(file.filename)}
+                  </Box>
+                  <Tooltip title={displayName} arrow placement='top'>
+                    <Typography
+                      variant='body2'
+                      sx={{
+                        fontWeight: 600,
+                        maxWidth: { sm: '180px', xs: '120px' },
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {displayName}
+                    </Typography>
+                  </Tooltip>
+                  <IconButton
+                    size='small'
+                    aria-label='download'
+                    className='download-icon-btn'
+                    onClick={() => handleDownload(file.url, file.filename)}
+                    sx={{
+                      color: 'primary.main',
+                      p: 0.5,
+                      '&:hover': { backgroundColor: 'action.hover' },
+                    }}
+                  >
+                    <DownloadIcon fontSize='small' />
+                  </IconButton>
+                  <Button
+                    disableRipple
+                    aria-label='remove'
+                    className='cross-icon-btn'
+                    onClick={() => handleRemoveExistingFile(file.url)}
+                    sx={{ minWidth: 'auto', p: 0.5 }}
+                  >
+                    <CrossIcon />
+                  </Button>
+                </Stack>
+              );
+            })}
           </Stack>
         )}
 

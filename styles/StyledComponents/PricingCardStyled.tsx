@@ -188,6 +188,23 @@ export const PricingCardStyled = styled(Box)`
       }
     }
   }
+  .chip-class {
+    background-color: ${({ theme }) => theme.palette.common?.white};
+    box-shadow: 0px 1px 10px 0px #00000024;
+    padding: 6px 9px;
+    height: auto;
+    .MuiChip-label {
+      padding: 0;
+    }
+    .MuiRadio-root {
+      padding: 0;
+      display: flex;
+    }
+    p {
+      color: ${({ theme }) => theme.palette.text?.primary || '#0f172a'};
+      font-weight: 600;
+    }
+  }
   &.interpreterCard {
     .PricingCardOuter {
       padding: 25px 18px;
@@ -223,21 +240,6 @@ export const PricingCardStyled = styled(Box)`
       &:hover {
         background: ${({ theme }) => theme.palette.common?.white};
         color: ${({ theme }) => theme.palette.customColors?.dark};
-      }
-    }
-    .chip-class {
-      background-color: ${({ theme }) => theme.palette.common?.white};
-      box-shadow: 0px 1px 10px 0px #00000024;
-      padding: 6px 9px;
-      .MuiChip-label {
-        padding: 0;
-      }
-      .MuiRadio-root {
-        padding: 0;
-        display: flex;
-      }
-      p {
-        color: ${({ theme }) => theme.palette.text?.primary};
       }
     }
   }

@@ -14,51 +14,47 @@ import { useQuery } from '@tanstack/react-query';
 import NextLink from 'next/link';
 
 function Privacy() {
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['privacy-policy'],
     queryFn: () => cmsDataApi({ slug: 'privacy-policy' }),
   });
 
-  if (isLoading) {
-    return (
-      <Container maxWidth='md'>
-        <Box py={6} display='flex' justifyContent='center'>
-          <CircularProgress />
-        </Box>
-      </Container>
-    );
-  }
-
-  if (isError) {
-    return (
-      <Container maxWidth='md'>
-        <Box py={6}>
-          <Alert severity='error'>Failed to load terms: {(error as Error)?.message}</Alert>
-        </Box>
-      </Container>
-    );
-  }
-
   const privacy = data?.data;
 
   return (
-    <Wrapper isFixedHeader>
+    <Wrapper
+      isFixedHeader
+      title='Privacy Policy | Speakwide'
+      description='Privacy Policy for Speakwide language services and SMS notifications.'
+      canonical='https://speakwide.com/privacy/'
+      url='https://speakwide.com/privacy/'
+    >
       <Container maxWidth='md'>
-        <Box py={16}>
-          <Typography variant='h2' pb={4} component='h1' gutterBottom>
-            {privacy?.title}
+        <Box py={12}>
+          <Typography variant='h2' pb={2} component='h1' gutterBottom fontWeight={700}>
+            {privacy?.title || 'Privacy Policy'}
           </Typography>
 
-          <Box
-            sx={{
-              '& p': { mb: 2 },
-            }}
-            dangerouslySetInnerHTML={{ __html: privacy?.content ?? '' }}
-          />
+          {isLoading && !privacy ? (
+            <Box py={4} display='flex' justifyContent='center'>
+              <CircularProgress />
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                '& p': { mb: 2, lineHeight: 1.7 },
+              }}
+              dangerouslySetInnerHTML={{
+                __html:
+                  privacy?.content ||
+                  '<p>Speakwide, LLC ("Speakwide", "we", "us", or "our") respects your privacy and is committed to protecting your personal data. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website speakwide.com or use our interpretation services.</p><p>We collect information you provide directly to us when registering an account, requesting interpretation services, or communicating with us. This may include your name, email address, phone number, payment information, and service requirements.</p>',
+              }}
+            />
+          )}
 
           <Box mt={4}>
             <Typography variant='h5' component='h2' gutterBottom sx={{ fontWeight: 600 }}>
-              SMS Communications
+              SMS Communications &amp; Consent
             </Typography>
             <Typography paragraph>
               <strong>Collection of Phone Numbers:</strong> We collect your phone number when you
@@ -75,10 +71,10 @@ function Privacy() {
               receiving your opt-out request, we will send one final message confirming your request
               has been processed.
             </Typography>
-            <Typography paragraph sx={{ fontWeight: 600 }}>
+            <Alert severity='info' sx={{ mt: 2, fontWeight: 600 }}>
               Speakwide does not sell, rent, or share phone numbers collected for SMS consent with
               third parties for marketing purposes.
-            </Typography>
+            </Alert>
           </Box>
         </Box>
       </Container>
@@ -87,11 +83,14 @@ function Privacy() {
         <Divider sx={{ mb: 2 }} />
         <Box display='flex' flexDirection='column' gap={1} pb={3}>
           <Stack direction='row' spacing={3} flexWrap='wrap'>
-            <MuiLink component={NextLink} href='/about' underline='hover'>
+            <MuiLink component={NextLink} href='/about/' underline='hover'>
               About Us
             </MuiLink>
-            <MuiLink component={NextLink} href='/terms' underline='hover'>
+            <MuiLink component={NextLink} href='/terms/' underline='hover'>
               Terms of Service
+            </MuiLink>
+            <MuiLink component={NextLink} href='/sms-consent/' underline='hover'>
+              SMS Consent
             </MuiLink>
           </Stack>
           <Typography variant='body2' color='text.secondary'>

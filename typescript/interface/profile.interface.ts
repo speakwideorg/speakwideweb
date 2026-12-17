@@ -36,6 +36,14 @@ export interface IProfileInterpreter {
     offDates: { date: string }[];
   };
   address: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  country?: string;
+  geo_loc?: {
+    type: string;
+    coordinates: [number, number];
+  };
   objectives: string;
   isCertified: boolean;
   certificate_documents: {
@@ -110,6 +118,11 @@ export interface ISharedData {
   };
 }
 
+export interface IUserOrganization {
+  _id: string;
+  industry?: string | null;
+}
+
 export interface IUser {
   _id: string;
   full_name?: string;
@@ -123,6 +136,10 @@ export interface IUser {
   gender?: string;
   user_role?: IUserRole;
   user_business_info?: IUserBusinessInfo | null;
+  organization?: IUserOrganization | null;
+  isBusinessAdded?: boolean;
+  isEnterpriseUser?: boolean;
+  billingMode?: 'prepaid' | 'invoiced';
   subscriptionDetails?: ISubscriptionKey;
 }
 

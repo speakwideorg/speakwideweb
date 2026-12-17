@@ -1,27 +1,34 @@
 export const baseUrl = process.env.NEXT_APP_BASE_URL;
 export const baseUrlApi = `${process.env.NEXT_APP_BASE_URL}/api/`;
-export const baseUrlMedia = process.env.NEXT_PUBLIC_S3_CDN_URL;
+export const baseUrlMedia = (process.env.NEXT_PUBLIC_S3_CDN_URL || '').replace(/\/+$/, '');
 
 export const mediaUrl = (url: string) => {
-  return `${baseUrlMedia}/uploads/${url}`;
+  const cleanUrl = (url || '').replace(/^\/+/, '');
+  return `${baseUrlMedia}/uploads/${cleanUrl}`;
 };
 
 export const endpoints = {
   auth: {
     user: {
-      signUp: '/user/signup',
+      signUp: '/user/signup-web',
       verifyOtp: '/user/verify-otp',
       resendOtpEmail: '/user/resent-otp',
       login: '/user/signin',
+      logout: '/user/logout',
     },
     interpreter: {
       signUp: '/interpreter/signup',
       login: '/interpreter/signin',
       signUpV2: '/interpreter/signup/v2',
+      logout: '/interpreter/logout',
     },
     forgotPass: '/user/forgot-password',
     verifyForgotOtp: '/user/verify-resetpw-otp',
     setNewPassForgot: '/user/forget-password-change-password',
+  },
+  sso: {
+    checkDomain: '/sso/check-domain',
+    initiate: '/sso/initiate',
   },
   onBoard: {
     user: {
@@ -46,10 +53,12 @@ export const endpoints = {
   subscription: {
     interpreter: {
       subscriptionList: '/subscription/list',
+      subscribeFreePlan: '/interpreter/subscribeFreePlan',
     },
     user: {
       subscriptionList: '/subscription/list',
       pricingPlan: '/pricingplan/list',
+      subscribeFreePlan: '/user/subscribeFreePlan',
     },
   },
   payment: {
@@ -69,7 +78,7 @@ export const endpoints = {
       transactionHistory: '/history/transactions',
       downloadInvoice: '/user/invoice',
     },
-    confirmPayment: `${baseUrlApi}session/check-transaction-status`,
+    confirmPayment: '/session/check-transaction-status',
     listBanks: '/stripe/client-listBankAccounts',
     defaultPayment: '/stripe/set-default-payment-method',
   },
@@ -92,9 +101,16 @@ export const endpoints = {
     user: {
       list: '/session/client-list',
       requestSession: '/session/request',
+      ssoRequestSession: '/session/sso-request',
       cancel: '/session/cancel',
       dispute: '/review/submit',
       edit: '/session/update',
+      ssoEditSession: '/session/sso-update',
+      interpreterProfile: (id: string) => `/user/interpreter-profile/${id}`,
+      adjustment: (sessionId: string) => `/session/${sessionId}/adjustment`,
+      approveAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/approve`,
+      disputeAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/dispute`,
+      pendingAdjustments: '/session/adjustments/pending',
     },
   },
   dispute: {
@@ -111,6 +127,14 @@ export const endpoints = {
     },
     chatHistory: '/dispute-or-support/chat-list',
     chatInitiate: '/dispute-or-support/support-initiate',
+  },
+  // Item 4: session chat (pre-session and 24 h after the end)
+  sessionChat: {
+    threads: '/chat/sessions',
+    messages: (sessionId: string) => `/chat/session/${sessionId}/messages`,
+    read: (sessionId: string) => `/chat/session/${sessionId}/read`,
+    unreadCount: '/chat/unread-count',
+    report: '/chat/report',
   },
   favourite: {
     user: {
@@ -133,6 +157,10 @@ export const endpoints = {
       remove: '/subscription-sharing/remove-user',
       inviteList: '/subscription/shearing/invite/list',
     },
+  },
+
+  referral: {
+    create: '/referral/create',
   },
 
   cms: {

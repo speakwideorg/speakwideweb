@@ -1,7 +1,7 @@
 import { interpreterProfileApi, userProfileApi } from '@/api/functions/profile.api';
 import { queryKeys, storageKeys } from '@/config/constants';
 import { isSubscriptionActiveOrTrial } from '@/lib/functions/_helpers.lib';
-import { getCookie } from '@/lib/functions/storage.lib';
+import { getCookie, getFromLocalStorage } from '@/lib/functions/storage.lib';
 import { queryClient } from '@/pages/_app';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
@@ -62,19 +62,39 @@ export const useUserData = () => {
   const isPaymentPage =
     router.asPath.includes('/payment/') || router.asPath.includes('/payment-subscription/');
 
-  if (!isPaymentPage && Boolean(userQuery.data?.data)) {
+  const isEnterpriseUser =
+    Boolean(userQuery.data?.data?.isEnterpriseUser) ||
+    Boolean(userQuery.data?.data?.organization?._id) ||
+    getFromLocalStorage('SpeakWide-enterprise-user') === 'true';
+
+  const userData = userQuery.data?.data
+    ? {
+        ...userQuery.data.data,
+        isEnterpriseUser,
+        isSsoLoggedIn: isEnterpriseUser,
+      }
+    : null;
+
+  const isInvoicedUser = userQuery.data?.data?.billingMode === 'invoiced';
+
+  if (!isPaymentPage && Boolean(userData)) {
     const isSubscriptionActive = isSubscriptionActiveOrTrial(
       userQuery.data?.data?.subscriptionDetails
     );
 
-    if (!isSubscriptionActive && router.asPath.includes('/dashboard')) {
+    if (
+      !isEnterpriseUser &&
+      !isInvoicedUser &&
+      !isSubscriptionActive &&
+      router.asPath.includes('/dashboard')
+    ) {
       router.push('/user/dashboard/payment-subscription/');
     }
   }
 
   return {
     isUserLoading: userQuery.isPending,
-    userData: userQuery.data?.data || null,
+    userData,
     invalidateUserData,
   };
 };

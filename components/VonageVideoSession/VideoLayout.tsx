@@ -7,9 +7,11 @@ import { ISubscriber } from '@/typescript/interface/vonage.interface';
 import RacordIcon from '@/ui/Icons/RacordIcon';
 import VideoCallIcon from '@/ui/Icons/VideoCallIcon';
 import { showWarnToast } from '@/ui/Toast/ToastUtils';
+import HeadsetIcon from '@mui/icons-material/Headset';
 import PeopleIcon from '@mui/icons-material/People';
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Card,
@@ -23,7 +25,7 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
-interface VideoLayoutProps {
+interface IVideoLayoutProps {
   publisher: any;
   subscribers: ISubscriber[];
   publisherRef: React.RefObject<HTMLDivElement | null>;
@@ -36,6 +38,7 @@ interface VideoLayoutProps {
     language_one: string;
     language_two: string;
   };
+  isAudio?: boolean;
 }
 
 interface ITimeGap {
@@ -102,7 +105,7 @@ const TimeLeft = ({ endTime }: { endTime: string }) => {
   );
 };
 
-export const VideoLayout: React.FC<VideoLayoutProps> = ({
+export const VideoLayout: React.FC<IVideoLayoutProps> = ({
   publisher,
   subscribers,
   publisherRef,
@@ -110,6 +113,7 @@ export const VideoLayout: React.FC<VideoLayoutProps> = ({
   publisherContainerId,
   endTime,
   sessionData,
+  isAudio = false,
 }) => {
   const theme = useTheme();
   const isSmall = useMediaQuery(theme.breakpoints.down('sm'));
@@ -117,7 +121,7 @@ export const VideoLayout: React.FC<VideoLayoutProps> = ({
 
   // Style the subscriber containers to fill the main area
   useEffect(() => {
-    if (subscribersRef.current) {
+    if (subscribersRef.current && !isAudio) {
       const subscriberContainers = subscribersRef.current.querySelectorAll('[id^="subscriber-"]');
       subscriberContainers.forEach((container: Element, index: number) => {
         const htmlContainer = container as HTMLDivElement;
@@ -136,6 +140,15 @@ export const VideoLayout: React.FC<VideoLayoutProps> = ({
             display: block;
             overflow: hidden;
           `;
+          const innerVideos = htmlContainer.querySelectorAll(
+            '.OT_widget-container, video, .OT_video-container'
+          );
+          innerVideos.forEach((el: Element) => {
+            const hel = el as HTMLElement;
+            hel.style.width = '100%';
+            hel.style.height = '100%';
+            hel.style.objectFit = 'contain';
+          });
         } else {
           // Additional subscribers can be hidden or shown in a small strip
           htmlContainer.style.cssText = `
@@ -144,7 +157,7 @@ export const VideoLayout: React.FC<VideoLayoutProps> = ({
         }
       });
     }
-  }, [subscribers.length]);
+  }, [subscribers.length, isAudio]);
 
   return (
     <Box sx={{ width: '100%', position: 'relative' }}>
@@ -175,7 +188,6 @@ export const VideoLayout: React.FC<VideoLayoutProps> = ({
             fontSize={{ lg: '24px', md: '20px', xs: '16px' }}
             color={theme.palette.common.white}
           >
-            {/* George-Williams’ Spanish Class */}
             {`${interpreterData?._id ? sessionData.clientName : sessionData.interpreterName}'s Session (${sessionData.language_one} -> ${sessionData.language_two})`}
           </Typography>
         </Stack>
@@ -198,155 +210,199 @@ export const VideoLayout: React.FC<VideoLayoutProps> = ({
         </Stack>
       </VideoCallDurationWrapper>
 
-      <Box className='fullVideoWrap'>
-        {/* Main Video Area */}
-        <Card sx={{ mb: 3 }} className='mainVideo'>
-          <CardContent sx={{ p: { xs: 2, sm: 3 }, pb: { xs: '0 !important' } }}>
-            {/* Header */}
-            <Box
+      {isAudio ? (
+        <Card
+          sx={{
+            mb: 3,
+            borderRadius: 3,
+            textAlign: 'center',
+            p: { xs: 3, md: 5 },
+            background: 'linear-gradient(135deg, #1A1C29 0%, #0F1017 100%)',
+            color: 'white',
+            boxShadow: 6,
+          }}
+        >
+          <Stack alignItems='center' justifyContent='center' spacing={2}>
+            <Avatar
               sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                mb: { xs: 0, sm: 2 },
-                flexWrap: 'wrap',
-                gap: 1,
+                width: { xs: 70, md: 90 },
+                height: { xs: 70, md: 90 },
+                bgcolor: '#8142E9',
+                boxShadow: '0 0 25px rgba(129, 66, 233, 0.5)',
               }}
             >
-              <Typography
-                variant={isSmall ? 'h6' : 'h5'}
-                component='h2'
+              <HeadsetIcon sx={{ fontSize: { xs: 40, md: 50 }, color: 'white' }} />
+            </Avatar>
+            <Typography variant='h5' fontWeight={700}>
+              {sessionData.clientName || 'Client'} &amp;{' '}
+              {sessionData.interpreterName || 'Interpreter'}
+            </Typography>
+            <Chip
+              label={`Audio Interpretation (${sessionData.language_one} → ${sessionData.language_two})`}
+              color='primary'
+              sx={{ fontWeight: 600, px: 1 }}
+            />
+            <Typography variant='body2' sx={{ color: 'grey.400' }}>
+              {subscribers.length > 0
+                ? 'Audio session connected and in progress'
+                : 'Waiting for participant audio stream...'}
+            </Typography>
+          </Stack>
+          {/* Hidden containers for Vonage SDK audio binding */}
+          <Box ref={subscribersRef} id='subscribers-container' sx={{ display: 'none' }} />
+          <Box ref={publisherRef} id={publisherContainerId} sx={{ display: 'none' }} />
+        </Card>
+      ) : (
+        <Box className='fullVideoWrap'>
+          {/* Main Video Area */}
+          <Card sx={{ mb: 3 }} className='mainVideo'>
+            <CardContent sx={{ p: { xs: 2, sm: 3 }, pb: { xs: '0 !important' } }}>
+              {/* Header */}
+              <Box
                 sx={{
-                  fontWeight: 600,
-                  color: 'text.primary',
                   display: 'flex',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
+                  mb: { xs: 0, sm: 2 },
+                  flexWrap: 'wrap',
                   gap: 1,
                 }}
               >
-                <PeopleIcon color='primary' />
-                {subscribers.length > 0 ? 'Main Video' : 'Waiting for participants...'}
-              </Typography>
-
-              {subscribers.length > 1 && (
-                <Chip
-                  label={`${subscribers.length} participants total`}
-                  color='primary'
-                  variant='outlined'
-                  size='small'
-                />
-              )}
-            </Box>
-
-            {/* Main Video Container */}
-            <Box
-              sx={{
-                width: '100%',
-                aspectRatio: '16/9',
-                backgroundColor: 'grey.900',
-                border: 2,
-                borderColor: 'success.main',
-                borderRadius: 2,
-                position: 'relative',
-                overflow: 'hidden',
-                minHeight: { xs: '100%', sm: '100%', md: '100%' },
-                maxHeight: { xs: '100%', sm: '100%', md: '100%' },
-                height: {
-                  xs: 'calc(100dvh - 220px)',
-                  sm: 'calc(100dvh - 220px)',
-                  md: 'calc(100dvh - 250px)',
-                  lg: 'calc(100dvh - 270px)',
-                },
-                boxShadow: 4,
-              }}
-            >
-              {/* Subscribers Container */}
-              <Box
-                ref={subscribersRef}
-                id='subscribers-container'
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                  position: 'relative',
-                }}
-              />
-
-              {/* Placeholder when no participants */}
-              {subscribers.length === 0 && (
-                <Box
+                <Typography
+                  variant={isSmall ? 'h6' : 'h5'}
+                  component='h2'
                   sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    textAlign: 'center',
-                    zIndex: 1,
-                    color: 'grey.400',
+                    fontWeight: 600,
+                    color: 'text.primary',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
                   }}
                 >
-                  <PeopleIcon
-                    sx={{
-                      fontSize: { xs: 48, sm: 64, md: 80 },
-                      mb: 2,
-                      opacity: 0.7,
-                    }}
-                  />
-                  <Typography
-                    variant={isSmall ? 'body1' : 'h6'}
-                    sx={{
-                      color: 'grey.400',
-                      fontWeight: 500,
-                    }}
-                  >
-                    Waiting for other participants to join...
-                  </Typography>
-                  <Typography
-                    variant='body2'
-                    sx={{
-                      color: 'grey.500',
-                      mt: 1,
-                    }}
-                  >
-                    Share your meeting link to get started
-                  </Typography>
-                </Box>
-              )}
-            </Box>
-          </CardContent>
-        </Card>
+                  <PeopleIcon color='primary' />
+                  {subscribers.length > 0 ? 'Main Video' : 'Waiting for participants...'}
+                </Typography>
 
-        {/* Your Video Section */}
-        <Card className='yourVideo' sx={{ background: 'transparent' }}>
-          <CardContent sx={{ p: 0, pb: '0 !important' }}>
-            <Box
-              sx={{
-                display: 'flex',
-                flexDirection: { xs: 'column', sm: 'row' },
-                alignItems: { xs: 'stretch', sm: 'center' },
-                gap: 2,
-              }}
-            >
-              {/* Publisher Video Container */}
+                {subscribers.length > 1 && (
+                  <Chip
+                    label={`${subscribers.length} participants total`}
+                    color='primary'
+                    variant='outlined'
+                    size='small'
+                  />
+                )}
+              </Box>
+
+              {/* Main Video Container */}
               <Box
-                ref={publisherRef}
-                id={publisherContainerId}
                 sx={{
-                  width: { xs: '100%', sm: 200, md: 250 },
-                  height: { xs: 140, sm: 150, md: 188 },
-                  backgroundColor: publisher ? 'grey.900' : 'grey.700',
+                  width: '100%',
+                  aspectRatio: '16/9',
+                  backgroundColor: 'grey.900',
                   border: 2,
-                  borderColor: 'primary.main',
+                  borderColor: 'success.main',
                   borderRadius: 2,
                   position: 'relative',
                   overflow: 'hidden',
-                  flexShrink: 0,
-                  boxShadow: 3,
+                  minHeight: { xs: '100%', sm: '100%', md: '100%' },
+                  maxHeight: { xs: '100%', sm: '100%', md: '100%' },
+                  height: {
+                    xs: 'calc(100dvh - 220px)',
+                    sm: 'calc(100dvh - 220px)',
+                    md: 'calc(100dvh - 250px)',
+                    lg: 'calc(100dvh - 270px)',
+                  },
+                  boxShadow: 4,
                 }}
-              />
-            </Box>
-          </CardContent>
-        </Card>
-      </Box>
+              >
+                {/* Subscribers Container */}
+                <Box
+                  ref={subscribersRef}
+                  id='subscribers-container'
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    position: 'relative',
+                  }}
+                />
+
+                {/* Placeholder when no participants */}
+                {subscribers.length === 0 && (
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      textAlign: 'center',
+                      zIndex: 1,
+                      color: 'grey.400',
+                    }}
+                  >
+                    <PeopleIcon
+                      sx={{
+                        fontSize: { xs: 48, sm: 64, md: 80 },
+                        mb: 2,
+                        opacity: 0.7,
+                      }}
+                    />
+                    <Typography
+                      variant={isSmall ? 'body1' : 'h6'}
+                      sx={{
+                        color: 'grey.400',
+                        fontWeight: 500,
+                      }}
+                    >
+                      Waiting for other participants to join...
+                    </Typography>
+                    <Typography
+                      variant='body2'
+                      sx={{
+                        color: 'grey.500',
+                        mt: 1,
+                      }}
+                    >
+                      Share your meeting link to get started
+                    </Typography>
+                  </Box>
+                )}
+              </Box>
+            </CardContent>
+          </Card>
+
+          {/* Your Video Section */}
+          <Card className='yourVideo' sx={{ background: 'transparent' }}>
+            <CardContent sx={{ p: 0, pb: '0 !important' }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  alignItems: { xs: 'stretch', sm: 'center' },
+                  gap: 2,
+                }}
+              >
+                {/* Publisher Video Container */}
+                <Box
+                  ref={publisherRef}
+                  id={publisherContainerId}
+                  sx={{
+                    width: { xs: '100%', sm: 200, md: 250 },
+                    height: { xs: 140, sm: 150, md: 188 },
+                    backgroundColor: publisher ? 'grey.900' : 'grey.700',
+                    border: 2,
+                    borderColor: 'primary.main',
+                    borderRadius: 2,
+                    position: 'relative',
+                    overflow: 'hidden',
+                    flexShrink: 0,
+                    boxShadow: 3,
+                  }}
+                />
+              </Box>
+            </CardContent>
+          </Card>
+        </Box>
+      )}
 
       {/* Additional Participants Info (if more than 1) */}
       {subscribers.length > 1 && (

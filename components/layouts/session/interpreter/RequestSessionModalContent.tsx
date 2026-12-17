@@ -5,9 +5,11 @@ import {
   sessionDetailInterpreterApi,
   updatedSessionAproveRejectApi,
 } from '@/api/functions/session.api';
+import MessageSessionButton from '@/components/SessionChat/MessageSessionButton';
 import { queryKeys } from '@/config/constants';
 import { useInterpreterData } from '@/hooks/react-query/useVisitor';
 import assest from '@/json/assest';
+import { buildMapsDirectionsUrl } from '@/lib/functions/calendar.lib';
 import { queryClient } from '@/pages/_app';
 import CalenderIcon2 from '@/ui/Icons/CalenderIcon2';
 import CrossIcon2 from '@/ui/Icons/CrossIcon2';
@@ -18,7 +20,7 @@ import MapIcon from '@/ui/Icons/MapIcon';
 import PhoneIcon from '@/ui/Icons/PhoneIcon';
 import ProfileIcon from '@/ui/Icons/ProfileIcon';
 import VideoIcon from '@/ui/Icons/VideoIcon';
-import { Box, Grid2, IconButton, Skeleton, Stack, Typography } from '@mui/material';
+import { Box, Grid2, IconButton, Link, Skeleton, Stack, Typography } from '@mui/material';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import Image from 'next/image';
@@ -274,9 +276,24 @@ function RequestSessionDetailContent({ handleToggleDrawer }: { handleToggleDrawe
                             <i className='icon'>
                               <MapIcon IconWidth='14' IconHeight='14' />
                             </i>
-                            <Typography className='value' variant='body2'>
-                              {sessionData.location}
-                            </Typography>
+                            {sessionData.isOnSite ? (
+                              <Link
+                                href={buildMapsDirectionsUrl(sessionData.location)}
+                                target='_blank'
+                                rel='noopener noreferrer'
+                                className='value'
+                                variant='body2'
+                                underline='always'
+                                sx={{ wordBreak: 'break-word' }}
+                                aria-label={`Get directions to ${sessionData.location}`}
+                              >
+                                {sessionData.location}
+                              </Link>
+                            ) : (
+                              <Typography className='value' variant='body2'>
+                                {sessionData.location}
+                              </Typography>
+                            )}
                           </Stack>
                         )}
                       </Stack>
@@ -363,8 +380,22 @@ function RequestSessionDetailContent({ handleToggleDrawer }: { handleToggleDrawe
                         <i className='icon'>
                           <LocationOnIcon />
                         </i>
-                        <Box className='right-part'>
-                          <Typography variant='body2'>{sessionData?.location}</Typography>
+                        <Box className='right-part' sx={{ minWidth: 0 }}>
+                          {sessionData?.isOnSite && sessionData?.location?.trim() ? (
+                            <Link
+                              href={buildMapsDirectionsUrl(sessionData.location)}
+                              target='_blank'
+                              rel='noopener noreferrer'
+                              variant='body2'
+                              underline='always'
+                              sx={{ wordBreak: 'break-word' }}
+                              aria-label={`Get directions to ${sessionData.location}`}
+                            >
+                              {sessionData.location}
+                            </Link>
+                          ) : (
+                            <Typography variant='body2'>{sessionData?.location}</Typography>
+                          )}
                         </Box>
                       </Stack>
                     </Grid2>
@@ -386,6 +417,13 @@ function RequestSessionDetailContent({ handleToggleDrawer }: { handleToggleDrawe
         </Grid2>
       </Box>
       <Box className='btn-box'>
+        <MessageSessionButton
+          role='interpreter'
+          sessionId={sessionData._id}
+          enabled={
+            Boolean(interpreterData?._id) && interpreterData?._id === sessionData.approvedBy?._id
+          }
+        />
         {!sessionData.approvedBy ? (
           <ButtonCommon
             disableRipple

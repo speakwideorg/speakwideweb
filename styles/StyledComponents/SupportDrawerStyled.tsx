@@ -104,6 +104,8 @@ export const SupportDrawerStyled = styled(Drawer)`
             .msg-text {
               font-size: 12px;
               color: ${({ theme }) => theme.palette.customColors.light};
+              white-space: pre-wrap;
+              word-break: break-word;
             }
             .file-stack {
               .file-name {

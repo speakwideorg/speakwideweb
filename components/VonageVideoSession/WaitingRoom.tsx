@@ -83,9 +83,12 @@ export const WaitingRoom: React.FC<IWaitingRoomProps> = ({
             initialVideoOn={mediaState.hasVideo}
             onChange={onDevicePreviewChange}
             isAudio={isAudio}
+            isLoadingSession={isLoadingSession}
           />
           <Typography variant='caption' color='text.secondary' sx={{ mt: 1, display: 'block' }}>
-            Toggle mic/camera here before joining. Preferences apply when the meeting starts.
+            {isAudio
+              ? 'Toggle mic here before joining. Preferences apply when the meeting starts.'
+              : 'Toggle mic/camera here before joining. Preferences apply when the meeting starts.'}
           </Typography>
         </Box>
 

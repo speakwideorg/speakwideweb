@@ -20,10 +20,7 @@ export const useNotificationHandler = () => {
   });
 
   const handleFcmMessage = ({ payload, isEnabled }: { payload: any; isEnabled: boolean }) => {
-    console.warn('***Foreground message received:', payload);
-
     if (!isEnabled) {
-      console.warn('***Notifications disabled, skipping');
       return;
     }
 
@@ -96,9 +93,18 @@ export const useNotificationHandler = () => {
         ));
         break;
 
-      default:
-        console.warn('Unhandled FCM message type:', type);
+      default: {
+        const displayTitle = title || payload?.notification?.title || 'Notification';
+        const displayBody = body || payload?.notification?.body || '';
+
+        if (displayTitle || displayBody) {
+          toast(`${displayTitle}: ${displayBody}`, {
+            icon: '🔔',
+            duration: 5000,
+          });
+        }
         break;
+      }
     }
   };
 

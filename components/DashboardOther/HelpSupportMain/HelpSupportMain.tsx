@@ -1,4 +1,5 @@
 import { initiateChatApi } from '@/api/functions/dispute.api';
+import { supportEmail, supportEmailSubject, supportPhone } from '@/config/constants';
 import { useUserData } from '@/hooks/react-query/useVisitor';
 import assest from '@/json/assest';
 import { manrope } from '@/mui-theme/_muiTheme';
@@ -111,28 +112,40 @@ export default function HelpSupportMain() {
               >
                 Chat
               </Button>
-              <Button
-                fullWidth
-                startIcon={<PhoneIcon2 />}
-                endIcon={<ArrowrightIcon />}
-                className='option-btn'
-                disableRipple
-                aria-label='Call'
-                onClick={handleToggleOptionModal}
-              >
-                Call
-              </Button>
-              <Button
-                fullWidth
-                startIcon={<EmailIcon IconWidth='24' IconHeight='24' IconColor='currentColor' />}
-                endIcon={<ArrowrightIcon />}
-                className='option-btn'
-                disableRipple
-                aria-label='Email'
-                onClick={handleToggleOptionModal}
-              >
-                Email
-              </Button>
+              {supportPhone && (
+                <Button
+                  fullWidth
+                  startIcon={<PhoneIcon2 />}
+                  endIcon={<ArrowrightIcon />}
+                  className='option-btn'
+                  disableRipple
+                  aria-label='Call'
+                  onClick={() => {
+                    handleToggleOptionModal();
+                    window.location.href = `tel:${supportPhone}`;
+                  }}
+                >
+                  Call
+                </Button>
+              )}
+              {supportEmail && (
+                <Button
+                  fullWidth
+                  startIcon={<EmailIcon IconWidth='24' IconHeight='24' IconColor='currentColor' />}
+                  endIcon={<ArrowrightIcon />}
+                  className='option-btn'
+                  disableRipple
+                  aria-label='Email'
+                  onClick={() => {
+                    handleToggleOptionModal();
+                    window.location.href = `mailto:${supportEmail}?subject=${encodeURIComponent(
+                      supportEmailSubject
+                    )}`;
+                  }}
+                >
+                  Email
+                </Button>
+              )}
             </Stack>
           </Box>
         </HelpOptionsStyled>

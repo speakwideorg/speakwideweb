@@ -21,7 +21,7 @@ function EmailOtpUser({ email }: { email: string }) {
       if (isRemoveSuccess && smsConsent === 'true') {
         router.push('/auth/verify-otp-phone');
       } else {
-        router.push('/auth/login');
+        router.push('/auth/login?type=organization');
       }
     },
   });

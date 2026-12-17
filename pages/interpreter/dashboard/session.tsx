@@ -69,15 +69,17 @@ function Session() {
     );
   }
   if (credentials.apiKey && credentials.sessionId && credentials.token && interpreterData?._id) {
+    const formatStr = String(vonageTokenMutation.data?.data?.session_format || '').toLowerCase();
+    const isAudio = formatStr.includes('audio');
     return (
       <VonageVideoSession
         credentials={credentials}
         displayName={interpreterData?.full_name || 'Interpreter'}
         initialPublishAudio={true}
-        initialPublishVideo={true}
+        initialPublishVideo={!isAudio}
         sessionTime={sessionTime}
         sessionData={sessionData}
-        isAudio={vonageTokenMutation.data?.data.session_format === 'audio'}
+        isAudio={isAudio}
       />
     );
   }

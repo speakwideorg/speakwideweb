@@ -1,4 +1,6 @@
 import { submitReview } from '@/api/functions/session.api';
+import { queryKeys } from '@/config/constants';
+import { queryClient } from '@/pages/_app';
 import { RatingModalContentWrap } from '@/styles/StyledComponents/RatingModalContentWrap';
 import { ISessionFeedback } from '@/typescript/interface/session.interface';
 
@@ -16,13 +18,18 @@ import {
   Typography,
 } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
+import { AxiosError } from 'axios';
 import { Controller, SubmitHandler, useForm } from 'react-hook-form';
+import toast from 'react-hot-toast';
 import * as yup from 'yup';
 import ButtonCommon from '../layouts/common/ButtonCommon';
 
 interface IRatingModalContentProps {
   handleClose: () => void;
-  sessionId?: string; // optional if you later want to send it
+  sessionId?: string;
+  interpreterId?: string;
+  /** Session format title (e.g. "Video", "Audio", "On-site"); picks the clarity label. */
+  sessionFormat?: string;
 }
 
 const easeOfRating = [
@@ -33,22 +40,57 @@ const easeOfRating = [
   { value: 5, label: 'Excellent' },
 ];
 
-// Yup + form type for fields present in the UI
+// Field names match POST /review/submit; the API requires all of them, including details.
 const schema = yup.object({
   ease_of_use: yup.number().required('Required').min(1, 'Select rating'),
   voice_clarity: yup.number().required('Required').min(1, 'Select rating'),
-  audio_clarity: yup.number().required('Required').min(1, 'Select rating'),
+  video_clarity: yup.number().required('Required').min(1, 'Select rating'),
   interpreter_performance: yup.number().required('Required').min(1, 'Select rating'),
-  details: yup.string().optional(),
+  details: yup.string().trim().required('Please tell us a little about your session'),
 });
 
-type RatingFormValues = yup.InferType<typeof schema>;
+type TRatingFormValues = yup.InferType<typeof schema>;
 
-const RatingModalContent = ({ handleClose, sessionId }: IRatingModalContentProps) => {
+const duplicateReviewMessage = 'You have already submitted a review for this session.';
+
+const RatingModalContent = ({
+  handleClose,
+  sessionId,
+  interpreterId,
+  sessionFormat,
+}: IRatingModalContentProps) => {
+  const isVideoSession = (sessionFormat ?? 'video').toLowerCase().includes('video');
+  const clarityLabel = isVideoSession ? 'Video Clarity' : 'Audio Clarity';
+
+  const refreshReviewState = () => {
+    queryClient.invalidateQueries({ queryKey: ['user-session-list'] });
+    if (sessionId) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.interpreterSessionDetail(sessionId) });
+    }
+    if (interpreterId) {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.interpreterPublicProfile(interpreterId),
+      });
+    }
+  };
+
   const reviewMutation = useMutation({
     mutationFn: submitReview,
     onSuccess: () => {
+      toast.success('Review submitted. Thank you for your feedback!');
+      refreshReviewState();
       handleClose();
+    },
+    onError: (error: AxiosError<{ message?: string }>) => {
+      if (error.response?.status === 409) {
+        toast(error.response.data?.message || duplicateReviewMessage);
+        refreshReviewState();
+        handleClose();
+        return;
+      }
+      toast.error(
+        error.response?.data?.message || 'Could not submit your review. Please try again.'
+      );
     },
   });
 
@@ -56,34 +98,34 @@ const RatingModalContent = ({ handleClose, sessionId }: IRatingModalContentProps
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<RatingFormValues>({
+  } = useForm<TRatingFormValues>({
     resolver: yupResolver(schema),
     // preserve original visual behaviour by using 0 defaults (designer used radio layout with numbers)
     defaultValues: {
       ease_of_use: 0 as any, // keep 0 so layout doesn't shift — validation will require user selection
       voice_clarity: 0 as any,
-      audio_clarity: 0 as any,
+      video_clarity: 0 as any,
       interpreter_performance: 0 as any,
       details: '',
     },
   });
 
-  const onSubmit: SubmitHandler<RatingFormValues> = data => {
+  const onSubmit: SubmitHandler<TRatingFormValues> = data => {
     // compute average and map to backend interface
     const avgRating =
       (Number(data.ease_of_use) +
         Number(data.voice_clarity) +
-        Number(data.audio_clarity) +
+        Number(data.video_clarity) +
         Number(data.interpreter_performance)) /
       4;
 
     const payload: ISessionFeedback = {
       session_id: sessionId ?? '',
       rating: avgRating,
-      details: data.details ?? '',
+      details: data.details.trim(),
       ease_of_use: Number(data.ease_of_use),
       voice_clarity: Number(data.voice_clarity),
-      video_clarity: Number(data.audio_clarity),
+      video_clarity: Number(data.video_clarity),
       interpreter_performance: Number(data.interpreter_performance),
     };
 
@@ -226,10 +268,10 @@ const RatingModalContent = ({ handleClose, sessionId }: IRatingModalContentProps
           )}
         </Box>
 
-        {/* Video Clarity */}
+        {/* Video / Audio Clarity (sent as video_clarity) */}
         <Box>
           <Typography variant='body1' className='cmn-rating-head'>
-            Video Clarity
+            {clarityLabel}
           </Typography>
           <Stack
             direction={'row'}
@@ -239,12 +281,12 @@ const RatingModalContent = ({ handleClose, sessionId }: IRatingModalContentProps
             className='row-stack'
           >
             <Controller
-              name='audio_clarity'
+              name='video_clarity'
               control={control}
               render={({ field }) => (
                 <RadioGroup
                   row
-                  aria-labelledby='video-clarity-label'
+                  aria-label={clarityLabel}
                   value={field.value}
                   onChange={e => field.onChange(Number(e.target.value))}
                   className='rating-radio-group'
@@ -273,9 +315,9 @@ const RatingModalContent = ({ handleClose, sessionId }: IRatingModalContentProps
               )}
             />
           </Stack>
-          {errors.audio_clarity && (
+          {errors.video_clarity && (
             <Typography color='error' variant='caption'>
-              {errors.audio_clarity.message}
+              {errors.video_clarity.message}
             </Typography>
           )}
         </Box>
@@ -350,6 +392,11 @@ const RatingModalContent = ({ handleClose, sessionId }: IRatingModalContentProps
             />
           )}
         />
+        {errors.details && (
+          <Typography color='error' variant='caption'>
+            {errors.details.message}
+          </Typography>
+        )}
       </Box>
 
       {/* Submit button calls handleSubmit without changing layout */}

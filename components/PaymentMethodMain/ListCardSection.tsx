@@ -28,7 +28,7 @@ import ButtonCommon from '../layouts/common/ButtonCommon';
 
 interface IProps {
   paymentList: { card: IPaymentMethod[]; bank: IBankAccountPayment[] };
-  getPaymentMethodId: (id: string) => void;
+  getPaymentMethodId: (id: string, type: 'card' | 'bank') => void;
 }
 
 function ListCardSection({ paymentList, getPaymentMethodId }: IProps) {
@@ -40,6 +40,11 @@ function ListCardSection({ paymentList, getPaymentMethodId }: IProps) {
   const queryClient = useQueryClient();
 
   const allPaymentIds = [...paymentList.card.map(c => c.id), ...paymentList.bank.map(b => b.id)];
+
+  const getSelectedType = (id: string): 'card' | 'bank' => {
+    if (paymentList.bank?.some(b => b.id === id)) return 'bank';
+    return 'card';
+  };
 
   useEffect(() => {
     // Only reset if current selection doesn't exist anymore or if nothing is selected
@@ -61,9 +66,9 @@ function ListCardSection({ paymentList, getPaymentMethodId }: IProps) {
 
   useEffect(() => {
     if (selectedPayment) {
-      getPaymentMethodId(selectedPayment);
+      getPaymentMethodId(selectedPayment, getSelectedType(selectedPayment));
     }
-  }, [selectedPayment]);
+  }, [selectedPayment, paymentList]);
 
   const deleteCardMutation = useMutation({
     mutationFn: deleteCardApi,

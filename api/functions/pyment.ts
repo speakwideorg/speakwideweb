@@ -108,15 +108,12 @@ export const getInvoiceApi = async (id: string) => {
 };
 
 export const paymentStatusApi = async (id: string) => {
-  const cookies = parseCookies();
-  const token = cookies[storageKeys.cookies.jwtToken];
-  const onboardToken = cookies[storageKeys.cookies.onBoardToken];
-  const res = await axios.post(
+  const res = await axiosInstance.post(
     endpoints.payment.confirmPayment,
     { paymentIntentId: id },
     {
       headers: {
-        'x-access-token': token || onboardToken,
+        'x-suppress-toast': 'true',
       },
     }
   );

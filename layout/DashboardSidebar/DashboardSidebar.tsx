@@ -1,11 +1,10 @@
-import { storageKeys } from '@/config/constants';
+import ChatUnreadBadge from '@/components/SessionChat/ChatUnreadBadge';
+import { useUserData } from '@/hooks/react-query/useVisitor';
 import { useAppDispatch } from '@/hooks/redux/useAppDispatch';
 import { useAppSelector } from '@/hooks/redux/useAppSelector';
-import { stopNotifications } from '@/lib/fcm-helpers';
-import { getCookie } from '@/lib/functions/storage.lib';
+import { performAppLogout } from '@/lib/functions/logout.lib';
 import { inter } from '@/mui-theme/_muiTheme';
 import { handleCloseLogoutModal } from '@/redux-toolkit/slices/global.slice';
-import { logout } from '@/redux-toolkit/slices/userSlice';
 import { RootState } from '@/redux-toolkit/store/store';
 import { CancelScheduleSessionStyled } from '@/styles/StyledComponents/CancelScheduleSessionStyled';
 import Dashboard1 from '@/ui/Icons/Dashboard1';
@@ -178,6 +177,23 @@ const DashboardSidebar: React.FC<ISidebarProps> = ({
     (state: RootState) => state.globalSlice.isLogoutModalOpen
   );
 
+  const { userData } = useUserData();
+  const isEnterpriseUser = Boolean(userData?.isEnterpriseUser);
+
+  const hiddenEnterpriseRoutes = [
+    '/payment-subscription',
+    '/favorite-list',
+    '/calendar',
+    '/dispute',
+  ];
+
+  const filteredNavItems = navItems.filter(item => {
+    if (isEnterpriseUser && hiddenEnterpriseRoutes.some(route => item.route.includes(route))) {
+      return false;
+    }
+    return true;
+  });
+
   const activeItem: TNavItem | null = navItemsTw.reduce<TNavItem | null>((acc, item) => {
     if (router.pathname === item.route || router.pathname.startsWith(`${item.route}/`)) {
       if (!acc || item.route.length > acc.route.length) {
@@ -263,11 +279,12 @@ const DashboardSidebar: React.FC<ISidebarProps> = ({
                 >
                   <Button href={data.route} startIcon={data.icon}>
                     {data.name}
+                    {data.route.endsWith('/chat-history') && <ChatUnreadBadge />}
                   </Button>
                 </ListItem>
               )
             )
-          : navItems.map((data, index) =>
+          : filteredNavItems.map((data, index) =>
               data.submenu ? (
                 <Accordion
                   key={index}
@@ -323,6 +340,7 @@ const DashboardSidebar: React.FC<ISidebarProps> = ({
                 >
                   <Button href={data.route} startIcon={data.icon}>
                     {data.name}
+                    {data.route.endsWith('/chat-history') && <ChatUnreadBadge />}
                   </Button>
                 </ListItem>
               )
@@ -332,9 +350,7 @@ const DashboardSidebar: React.FC<ISidebarProps> = ({
       <Box className='logout_block' ref={LogoutRef}>
         <Button
           onClick={async () => {
-            const token = getCookie(storageKeys.cookies.fcmToken);
-            if (token) await stopNotifications();
-            dispatch(logout());
+            await performAppLogout(dispatch);
           }}
           startIcon={<LogoutIcon />}
         >
@@ -371,9 +387,9 @@ const DashboardSidebar: React.FC<ISidebarProps> = ({
               color='primary'
               className='primaryBtn'
               aria-label='Yes Cancel'
-              onClick={() => {
+              onClick={async () => {
                 dispatch(handleCloseLogoutModal());
-                router.push('/auth/login');
+                await performAppLogout(dispatch);
               }}
             >
               Yes

@@ -31,39 +31,50 @@ export const useChat = (session: any, currentConnectionId?: string) => {
     if (!session?.id) return;
     loadedSessionIdRef.current = session.id;
 
-    getChatHistoryMutation.mutate(session.id, {
-      onSuccess: data => {
-        const parsed = (data?.data?.docs.reverse() || [])
-          .map((item: any) => {
-            const payload = safeJsonParse<any>(item.message);
-            if (!payload) return null;
+    getChatHistoryMutation.mutate(
+      { sessionId: session.id },
+      {
+        onSuccess: data => {
+          const rawDocs = data?.data?.docs || [];
+          // Copy and sort docs chronologically
+          const docsList = [...rawDocs].sort(
+            (a: any, b: any) =>
+              new Date(a.createdAt || a.timestamp || 0).getTime() -
+              new Date(b.createdAt || b.timestamp || 0).getTime()
+          );
 
-            const isFile = payload?.type === 'file';
-            const tsISO = payload?.timestamp || item?.createdAt || new Date().toISOString();
+          const parsed = docsList
+            .map((item: any) => {
+              const payload = safeJsonParse<any>(item.message);
+              if (!payload) return null;
 
-            const msg: IChatMessage = {
-              id: `${item?._id || `${payload?.username || 'system'}-${tsISO}`}`,
-              username: payload?.username || item?.senderName || 'Unknown',
-              message: isFile ? undefined : payload?.message || '',
-              timestamp: new Date(tsISO),
-              connectionId: 'history',
-              type: (payload?.type as IChatMessage['type']) || 'user',
-              fileData: isFile
-                ? {
-                    fileName: payload?.fileData?.fileName,
-                    fileSize: payload?.fileData?.fileSize,
-                    fileType: payload?.fileData?.fileType,
-                    downloadUrl: payload?.fileData?.downloadUrl,
-                  }
-                : undefined,
-            };
-            return msg;
-          })
-          .filter(Boolean);
-        setChatState(prev => ({ ...prev, messages: parsed as IChatMessage[] }));
-      },
-    });
-  }, [session?.connection?.id]);
+              const isFile = payload?.type === 'file';
+              const tsISO = payload?.timestamp || item?.createdAt || new Date().toISOString();
+
+              const msg: IChatMessage = {
+                id: `${item?._id || `${payload?.username || 'system'}-${tsISO}`}`,
+                username: payload?.username || item?.senderName || 'Unknown',
+                message: isFile ? undefined : payload?.message || '',
+                timestamp: new Date(tsISO),
+                connectionId: 'history',
+                type: (payload?.type as IChatMessage['type']) || 'user',
+                fileData: isFile
+                  ? {
+                      fileName: payload?.fileData?.fileName,
+                      fileSize: payload?.fileData?.fileSize,
+                      fileType: payload?.fileData?.fileType,
+                      downloadUrl: payload?.fileData?.downloadUrl,
+                    }
+                  : undefined,
+              };
+              return msg;
+            })
+            .filter(Boolean);
+          setChatState(prev => ({ ...prev, messages: parsed as IChatMessage[] }));
+        },
+      }
+    );
+  }, [session?.id, session?.connection?.id]);
 
   // Handle file upload completion -> signal + persist
   useEffect(() => {

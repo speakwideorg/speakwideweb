@@ -1,7 +1,7 @@
 /// <reference types="google.maps" />
 import { Box, CardContent, Stack, Typography } from '@mui/material';
 import { APIProvider, ControlPosition, Map, MapControl } from '@vis.gl/react-google-maps';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import LocationMarker from './LocationMarker';
 import PlaceSearch, { GooglePlace } from './PlaceSearch';
 
@@ -21,6 +21,8 @@ interface LocationPickerProps {
   height?: number | string;
   showHeader?: boolean;
   showCoordinates?: boolean;
+  initialLocation?: google.maps.LatLngLiteral;
+  initialAddress?: string;
 }
 
 const LocationPicker: React.FC<LocationPickerProps> = ({
@@ -28,12 +30,30 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
   height = 500,
   showHeader,
   showCoordinates,
+  initialLocation,
+  initialAddress = '',
 }) => {
-  const [mapCenter, setMapCenter] = useState<google.maps.LatLngLiteral>(defaultCenter);
-  const [markerPosition, setMarkerPosition] = useState<google.maps.LatLngLiteral>(defaultCenter);
-  const [inputValue, setInputValue] = useState('');
+  const [mapCenter, setMapCenter] = useState<google.maps.LatLngLiteral>(
+    initialLocation || defaultCenter
+  );
+  const [markerPosition, setMarkerPosition] = useState<google.maps.LatLngLiteral>(
+    initialLocation || defaultCenter
+  );
+  const [inputValue, setInputValue] = useState(initialAddress);
   const [isGeocoding, setIsGeocoding] = useState(false);
-  const [shouldGeocode, setShouldGeocode] = useState(false); // NEW: Control geocoding
+
+  useEffect(() => {
+    if (initialLocation && initialLocation.lat && initialLocation.lng) {
+      setMapCenter(initialLocation);
+      setMarkerPosition(initialLocation);
+    }
+  }, [initialLocation]);
+
+  useEffect(() => {
+    if (initialAddress) {
+      setInputValue(initialAddress);
+    }
+  }, [initialAddress]);
 
   const reportLocationChange = useCallback(
     (lat: number, lng: number, address: string | null, type: LocationData['source']) => {
@@ -61,7 +81,6 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
 
       setMapCenter(newPosition);
       setMarkerPosition(newPosition);
-      setShouldGeocode(true); // Enable geocoding after search
 
       const address = place.formatted_address || place.name || '';
       setInputValue(address);
@@ -71,22 +90,10 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
     [reportLocationChange]
   );
 
-  const handleMarkerDragEnd = useCallback(
-    (event: google.maps.MapMouseEvent) => {
-      const latLng = event.latLng;
-      if (!latLng) return;
-
-      const lat = latLng.lat();
-      const lng = latLng.lng();
-      const newPosition: google.maps.LatLngLiteral = { lat, lng };
-
-      setMarkerPosition(newPosition);
-      setMapCenter(newPosition);
-      setShouldGeocode(true); // Enable geocoding after drag
-      reportLocationChange(lat, lng, null, 'drag_start');
-    },
-    [reportLocationChange]
-  );
+  const handleMarkerPositionChange = useCallback((newPosition: google.maps.LatLngLiteral) => {
+    setMarkerPosition(newPosition);
+    setMapCenter(newPosition);
+  }, []);
 
   return (
     <Box
@@ -124,7 +131,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
       )}
 
       <Box sx={{ flex: 1, position: 'relative' }}>
-        <APIProvider apiKey={apiKey ?? ''} libraries={['places', 'geocoding']}>
+        <APIProvider apiKey={apiKey ?? ''} libraries={[]}>
           <Map
             center={mapCenter}
             defaultZoom={12}
@@ -160,9 +167,8 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
 
             <LocationMarker
               position={markerPosition}
-              onDragEnd={handleMarkerDragEnd}
+              onPositionChange={handleMarkerPositionChange}
               reportLocationChange={reportLocationChange}
-              shouldGeocode={shouldGeocode} // Pass the flag
             />
           </Map>
         </APIProvider>

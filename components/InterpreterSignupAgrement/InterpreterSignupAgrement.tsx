@@ -19,6 +19,7 @@ export interface IinterpreterAgrementProps {
   handleClose: () => void;
   handleContinue: () => void;
   content?: string;
+  busy?: boolean;
 }
 
 // const potterIpsum = `
@@ -33,6 +34,7 @@ function InterpreterSignupAgrement({
   handleClose,
   handleContinue,
   content,
+  busy = false,
 }: IinterpreterAgrementProps) {
   const theme = useTheme();
   const [isChecked, setIsChecked] = useState(false);
@@ -53,6 +55,7 @@ function InterpreterSignupAgrement({
         </Typography>
         <IconButton
           onClick={handleClose}
+          disabled={busy}
           sx={{
             color: theme.palette.text.primary,
             border: `1px solid ${theme.palette.text.primary}`,
@@ -136,7 +139,7 @@ function InterpreterSignupAgrement({
             padding: '8px 15px !important',
           }}
           variant='contained'
-          // disabled={!isChecked}
+          disabled={busy || !isChecked}
           // className='primaryBtn'
           onClick={() => handleContinue()}
         >

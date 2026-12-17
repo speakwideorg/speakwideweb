@@ -35,16 +35,35 @@ export const getFileNameFromUrl = (url: string) => {
 };
 
 export const downloadFile = (fileName: string) => {
-  const url = `${baseUrlMedia}/uploads/message_files/${fileName}`;
-  // console.log(url, '***u');
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  const cleanBase = (baseUrlMedia || '').replace(/\/+$/, '');
+  const cleanFile = (fileName || '').replace(/^\/+/, '');
+  const url = `${cleanBase}/uploads/message_files/${cleanFile}`;
+
+  fetch(url)
+    .then(res => {
+      if (!res.ok) throw new Error('Fetch failed');
+      return res.blob();
+    })
+    .then(blob => {
+      const blobUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = cleanFile;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    })
+    .catch(() => {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = cleanFile;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
 };
 
 export const createTempMessage = (

@@ -4,6 +4,8 @@ import { checkWindow } from '@/lib/functions/_helpers.lib';
 import MuiThemeProvider from '@/mui-theme/MuiThemeProvider';
 import { persistor, store } from '@/redux-toolkit/store/store';
 import '@/styles/global.scss';
+import '@/styles/speakwide.scss';
+
 import { AppCacheProvider } from '@mui/material-nextjs/v13-pagesRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AppProps } from 'next/app';
@@ -36,11 +38,29 @@ export const queryClient = new QueryClient({
   },
 });
 
-export interface CustomAppProps extends AppProps {
+export interface ICustomAppProps extends AppProps {
   pageProps: object;
 }
 
-export default function CustomApp(props: CustomAppProps) {
+function SafePersistGate({ children }: { children: React.ReactNode }) {
+  const [isClient, setIsClient] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  if (!isClient) {
+    return <>{children}</>;
+  }
+
+  return (
+    <PersistGate loading={null} persistor={persistor}>
+      {children}
+    </PersistGate>
+  );
+}
+
+export default function CustomApp(props: ICustomAppProps) {
   const { Component, pageProps } = props;
   fixSSRLayout();
 
@@ -58,7 +78,7 @@ export default function CustomApp(props: CustomAppProps) {
       </Head>
       <AppCacheProvider {...props}>
         <Provider store={store}>
-          <PersistGate loading={null} persistor={persistor}>
+          <SafePersistGate>
             <QueryClientProvider client={queryClient}>
               <MuiThemeProvider>
                 <Toaster
@@ -78,7 +98,7 @@ export default function CustomApp(props: CustomAppProps) {
                 </NotificationProvider>
               </MuiThemeProvider>
             </QueryClientProvider>
-          </PersistGate>
+          </SafePersistGate>
         </Provider>
       </AppCacheProvider>
     </>

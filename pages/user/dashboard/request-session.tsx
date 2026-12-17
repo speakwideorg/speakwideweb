@@ -13,10 +13,11 @@ import CustomButtonPrimary from '@/ui/CustomButtons/CustomButtonPrimary';
 import DirectionIcon from '@/ui/Icons/DirectionIcon';
 import MuiModalWrapper from '@/ui/Modal/MuiModalWrapper';
 import { showWarnToast } from '@/ui/Toast/ToastUtils';
-import { Box, Grid2, Stack, Typography } from '@mui/material';
+import { Box, Button, Grid2, Stack, Typography } from '@mui/material';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { useQuery } from '@tanstack/react-query';
+import dayjs from 'dayjs';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 
@@ -24,6 +25,8 @@ const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
 
 const RequestSession = () => {
   const { userData } = useUserData();
+  const isEnterpriseUser = Boolean(userData?.isEnterpriseUser);
+  const isInvoicedUser = userData?.billingMode === 'invoiced';
   const languageQuery = useQuery({
     queryKey: queryKeys.langList,
     queryFn: langListApi,
@@ -46,11 +49,23 @@ const RequestSession = () => {
   });
 
   const [paymentMethodId, setPaymentMethodId] = useState('');
+  const [paymentMethodType, setPaymentMethodType] = useState<'card' | 'bank'>('card');
+  const [savedSessionFormData, setSavedSessionFormData] = useState<any>(null);
 
-  const [paymentData, setPaymentData] = useState({
+  const [paymentData, setPaymentData] = useState<{
+    clientSecret: string;
+    paymentIntentId: string;
+    amount: number;
+    platform_fee_amount?: string | number;
+    price?: number;
+    before_price?: number;
+  }>({
     clientSecret: '',
     paymentIntentId: '',
     amount: 0,
+    platform_fee_amount: 0,
+    price: 0,
+    before_price: 0,
   });
 
   const languages =
@@ -61,7 +76,7 @@ const RequestSession = () => {
 
   const [open, setOpen] = useState(false);
   const handleOpen = () => {
-    if (lang.lang1 && lang.lang2 && paymentMethodId) {
+    if (lang.lang1 && lang.lang2 && (paymentMethodId || isEnterpriseUser || isInvoicedUser)) {
       setOpen(true);
       return;
     }
@@ -69,7 +84,7 @@ const RequestSession = () => {
       showWarnToast('Please select both the languages.');
       return;
     }
-    if (!paymentMethodId) {
+    if (!paymentMethodId && !isEnterpriseUser && !isInvoicedUser) {
       showWarnToast('Please select card for payment.');
     }
   };
@@ -77,6 +92,47 @@ const RequestSession = () => {
   // const handleSearch = () => {
   //   setIsSearch(!isSearch);
   // };
+  const handleCloseModal = () => {
+    setOpen(false);
+  };
+
+  const resetAllSessionState = () => {
+    setOpen(false);
+    setSavedSessionFormData(null);
+    setPaymentData({
+      amount: 0,
+      clientSecret: '',
+      paymentIntentId: '',
+      platform_fee_amount: 0,
+      price: 0,
+      before_price: 0,
+    });
+  };
+
+  const handleEditBookingDetails = () => {
+    setPaymentData({
+      amount: 0,
+      clientSecret: '',
+      paymentIntentId: '',
+      platform_fee_amount: 0,
+      price: 0,
+      before_price: 0,
+    });
+  };
+
+  const isBankBlocked = () => {
+    if (isEnterpriseUser || isInvoicedUser || paymentMethodType !== 'bank') return false;
+    const sessionDate = savedSessionFormData?.sessionDate || dayjs().toDate();
+    const startTime = savedSessionFormData?.startTime || dayjs().toDate();
+    const startDateTime = dayjs(sessionDate)
+      .hour(dayjs(startTime).hour())
+      .minute(dayjs(startTime).minute())
+      .second(0);
+    return startDateTime.diff(dayjs(), 'day', true) < 7;
+  };
+
+  const showPaymentProcessor = Boolean(paymentData.clientSecret) && !isBankBlocked();
+
   return (
     <DashboardWrapper>
       {/* {isSearch ? (
@@ -102,6 +158,7 @@ const RequestSession = () => {
                 <CommonAutocomplete
                   label='English'
                   options={languages}
+                  value={lang.lang1}
                   onSelect={data => {
                     setLang(prev => ({ ...prev, lang1: data }));
                   }}
@@ -118,31 +175,45 @@ const RequestSession = () => {
                 <CommonAutocomplete
                   label='Spanish'
                   options={languages}
+                  value={lang.lang2}
                   onSelect={data => {
                     setLang(prev => ({ ...prev, lang2: data }));
                   }}
                 />
               </Grid2>
             </Grid2>
-            <Box py={2}>
-              <Typography className='languageListTitle' py={1.5}>
-                Select Your card to make payment for the session
-              </Typography>
-              {Boolean(clientSecretSetup) && (
-                <Elements options={{ clientSecret: clientSecretSetup }} stripe={stripePromise}>
-                  <StripeSection
-                    cardAddSuccess={() => {
-                      queryClient.invalidateQueries({
-                        queryKey: queryKeys.createSetupIntent,
-                      });
-                    }}
-                    getPaymentMethodId={id => {
-                      setPaymentMethodId(id);
-                    }}
-                  />
-                </Elements>
-              )}
-            </Box>
+            {!isEnterpriseUser && !isInvoicedUser && (
+              <Box py={2}>
+                <Typography className='languageListTitle' py={1.5}>
+                  Select Your card to make payment for the session
+                </Typography>
+                {Boolean(clientSecretSetup) && (
+                  <Elements options={{ clientSecret: clientSecretSetup }} stripe={stripePromise}>
+                    <StripeSection
+                      cardAddSuccess={() => {
+                        queryClient.invalidateQueries({
+                          queryKey: queryKeys.createSetupIntent,
+                        });
+                      }}
+                      getPaymentMethodId={(id, type) => {
+                        if (id && id !== paymentMethodId) {
+                          setPaymentMethodId(id);
+                          setPaymentData({
+                            amount: 0,
+                            clientSecret: '',
+                            paymentIntentId: '',
+                            platform_fee_amount: 0,
+                            price: 0,
+                            before_price: 0,
+                          });
+                        }
+                        if (type) setPaymentMethodType(type);
+                      }}
+                    />
+                  </Elements>
+                )}
+              </Box>
+            )}
 
             <Stack
               direction='row'
@@ -167,16 +238,14 @@ const RequestSession = () => {
       {lang.lang1 && lang.lang2 && (
         <MuiModalWrapper
           open={open}
-          onClose={() => setOpen(false)}
+          onClose={handleCloseModal}
           isHeadingContainerWithTitle
           containerHeading='Request an Interpreter'
           className='requestSessionModal'
         >
-          {!paymentData.clientSecret ? (
+          {!showPaymentProcessor ? (
             <RequestSessionModalContent
-              handleClose={() => {
-                setOpen(false);
-              }}
+              handleClose={handleCloseModal}
               selectedLang={
                 {
                   lang1: lang.lang1,
@@ -187,32 +256,67 @@ const RequestSession = () => {
                 }
               }
               paymentMethodId={paymentMethodId}
-              getPaymentData={data =>
+              paymentMethodType={paymentMethodType}
+              isEnterpriseUser={isEnterpriseUser}
+              isInvoicedUser={isInvoicedUser}
+              savedFormData={savedSessionFormData}
+              onFormChange={(formValues: any) => {
+                setSavedSessionFormData(formValues);
+                if (formValues?.lang1 || formValues?.lang2) {
+                  setLang(prev => ({
+                    lang1: formValues.lang1 ?? prev.lang1,
+                    lang2: formValues.lang2 ?? prev.lang2,
+                  }));
+                }
+              }}
+              getPaymentData={(data: any) =>
                 setPaymentData({
                   paymentIntentId: data.paymentIntentId,
                   clientSecret: data.clientSecret,
                   amount: data.amount,
+                  platform_fee_amount: data.platform_fee_amount,
+                  price: data.price,
+                  before_price: data.before_price,
                 })
               }
+              onRequestSuccess={() => {
+                toast.success('Session request successful!');
+                resetAllSessionState();
+              }}
             />
           ) : (
-            <Elements
-              stripe={stripePromise}
-              options={{
-                clientSecret: paymentData.clientSecret,
-              }}
-            >
-              <PaymentProcessor
-                clientSecret={paymentData.clientSecret}
-                paymentMethodId={paymentMethodId} // ✅ this should be the saved card/payment method ID
-                amount={paymentData.amount}
-                onSuccess={() => {
-                  toast.success('Session request successful!');
-                  setPaymentData({ amount: 0, clientSecret: '', paymentIntentId: '' });
-                  setOpen(false);
+            <Box>
+              <Stack direction='row' justifyContent='flex-end' mb={1}>
+                <Button
+                  size='small'
+                  variant='text'
+                  color='primary'
+                  onClick={handleEditBookingDetails}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  ← Edit Session Details
+                </Button>
+              </Stack>
+              <Elements
+                stripe={stripePromise}
+                options={{
+                  clientSecret: paymentData.clientSecret,
                 }}
-              />
-            </Elements>
+              >
+                <PaymentProcessor
+                  clientSecret={paymentData.clientSecret}
+                  paymentMethodId={paymentMethodId}
+                  amount={paymentData.amount}
+                  price={paymentData.price}
+                  before_price={paymentData.before_price}
+                  platform_fee_amount={paymentData.platform_fee_amount}
+                  onSuccess={() => {
+                    toast.success('Session request successful!');
+                    resetAllSessionState();
+                  }}
+                />
+              </Elements>
+            </Box>
           )}
         </MuiModalWrapper>
       )}

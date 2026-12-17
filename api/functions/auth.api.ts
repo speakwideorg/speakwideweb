@@ -32,6 +32,15 @@ interface ILoginPayload {
   deviceToken?: string;
 }
 
+interface ISsoCheckDomainPayload {
+  email: string;
+}
+
+interface ISsoCheckDomainRes {
+  ssoEnabled: boolean;
+  orgName?: string;
+}
+
 interface IForgotPayload {
   email?: string;
   phone?: string;
@@ -67,6 +76,7 @@ export interface IWeeklySchedule {
 export interface IAddAvailability {
   weeklySchedule?: IWeeklySchedule[];
   offDates?: string[];
+  isSkipped?: boolean;
 }
 
 interface IInterpreterSignUpV2 {
@@ -77,6 +87,9 @@ interface IInterpreterSignUpV2 {
   confirm_password: string;
   timeZone: string;
   deviceToken?: string;
+  recaptchaToken: string;
+  recaptchaVersion?: 'v3' | 'v2';
+  has_sms_consent?: string;
 }
 
 export const signUpMutation = async (body: FormData) => {
@@ -109,6 +122,27 @@ export const loginUserApi = async (body: ILoginPayload) => {
   const res = await axiosInstance.post<ILoginRes>(endpoints.auth.user.login, {
     ...body,
     deviceType: 'Web',
+  });
+  return res.data;
+};
+
+export const checkSsoDomainApi = async (body: ISsoCheckDomainPayload) => {
+  const res = await axiosInstance.post<ISsoCheckDomainRes>(endpoints.sso.checkDomain, body);
+  return res.data;
+};
+
+interface ISsoInitiatePayload {
+  domain: string;
+  platform: 'web';
+}
+
+interface ISsoInitiateRes {
+  authorizationURL: string;
+}
+
+export const initiateSsoApi = async (params: ISsoInitiatePayload) => {
+  const res = await axiosInstance.get<ISsoInitiateRes>(endpoints.sso.initiate, {
+    params,
   });
   return res.data;
 };
@@ -164,6 +198,18 @@ export const loginInterpreterApi = async (body: ILoginPayload) => {
   const res = await axiosInstance.post<ILoginnterpreterRes>(endpoints.auth.interpreter.login, {
     ...body,
     deviceType: 'Web',
+  });
+  return res.data;
+};
+
+export const logoutApi = async (role?: string, deviceToken?: string) => {
+  const url = role === 'user' ? endpoints.auth.user.logout : endpoints.auth.interpreter.logout;
+  const res = await axiosInstance.get(url, {
+    params: deviceToken ? { deviceToken } : undefined,
+    headers: {
+      'x-suppress-toast': 'true',
+      'x-skip-401-redirect': 'true',
+    },
   });
   return res.data;
 };

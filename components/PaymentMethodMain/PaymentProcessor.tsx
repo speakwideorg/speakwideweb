@@ -1,5 +1,5 @@
 import { useConfirmPayment } from '@/hooks/useConfirmPayment';
-import { Box, Button, CircularProgress, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import { useStripe } from '@stripe/react-stripe-js';
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -8,7 +8,11 @@ interface IPaymentProcessorProps {
   clientSecret: string;
   paymentMethodId: string;
   amount?: number;
-  currency?: string;
+  price?: number;
+  before_price?: number;
+  platform_fee_amount?: string | number;
+  sessionFeeLabel?: string;
+  children?: React.ReactNode;
   onSuccess?: () => void;
   onError?: (error: string) => void;
 }
@@ -17,13 +21,18 @@ export default function PaymentProcessor({
   clientSecret,
   paymentMethodId,
   amount,
-  currency = 'USD',
+  price,
+  before_price: beforePrice,
+  platform_fee_amount: platformFeeAmount,
+  sessionFeeLabel,
+  children,
   onSuccess,
   onError,
 }: IPaymentProcessorProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentCompleted, setPaymentCompleted] = useState(false);
 
+  const paymentAttemptedRef = useRef(false);
   const confirmPaymentMutation = useConfirmPayment({
     onSuccessServer: () => {
       setPaymentCompleted(true);
@@ -32,16 +41,18 @@ export default function PaymentProcessor({
       onSuccess?.();
     },
     onErrorServer: () => {
-      onError?.('Payment cofirmed by geteway. But could not confirm by our server');
+      setIsProcessing(false);
+      paymentAttemptedRef.current = false;
+      const msg = 'Payment confirmed by gateway, but server verification failed. Please try again.';
+      onError?.(msg);
     },
   });
 
-  const paymentAttemptedRef = useRef(false);
   const stripe = useStripe();
 
   const handlePayment = async () => {
     // Guard against multiple calls
-    if (!stripe || !clientSecret || !paymentMethodId || isProcessing || paymentCompleted) {
+    if (!stripe || !clientSecret || isProcessing || paymentCompleted) {
       return;
     }
 
@@ -55,47 +66,134 @@ export default function PaymentProcessor({
     setIsProcessing(true);
 
     try {
+      const returnUrl =
+        typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
+
       const { error, paymentIntent } = await stripe.confirmPayment({
         clientSecret,
         confirmParams: {
-          payment_method: paymentMethodId,
+          return_url: returnUrl,
+          ...(paymentMethodId ? { payment_method: paymentMethodId } : {}),
         },
         redirect: 'if_required', // Only redirect if payment method requires it
       });
-
-      // console.log(paymentIntent, '***PI');
 
       if (error) {
         const errorMessage = error.message || 'Payment failed';
         toast.error(errorMessage);
         onError?.(errorMessage);
+        setIsProcessing(false);
         paymentAttemptedRef.current = false;
       } else if (paymentIntent?.id) {
         confirmPaymentMutation.mutate(paymentIntent.id);
-
-        // setPaymentCompleted(true);
       }
     } catch (error) {
       const errorMessage = 'An error occurred during payment';
       toast.error(errorMessage);
       onError?.(errorMessage);
       console.error('Payment Error:', error);
+      setIsProcessing(false);
       paymentAttemptedRef.current = false;
     }
   };
 
+  const totalAmount = Number(amount || 0);
+  const platformFee = Number(platformFeeAmount || 0);
+  const beforePriceVal = beforePrice !== undefined ? Number(beforePrice) : undefined;
+  const priceVal = price !== undefined ? Number(price) : undefined;
+  const baseSessionPrice =
+    beforePriceVal ??
+    (priceVal !== undefined && priceVal !== totalAmount
+      ? priceVal
+      : totalAmount > 0
+        ? Math.max(0, totalAmount - platformFee)
+        : 0);
+
+  const platformFeePercentRaw =
+    baseSessionPrice > 0 && platformFee > 0 ? (platformFee / baseSessionPrice) * 100 : 0;
+  const platformFeePercent = platformFeePercentRaw
+    ? Number.isInteger(platformFeePercentRaw)
+      ? platformFeePercentRaw
+      : Number(platformFeePercentRaw.toFixed(1))
+    : 0;
+
   return (
     <Box sx={{ my: 2 }}>
-      {amount && (
-        <Box sx={{ mb: 2, p: 2, backgroundColor: '#f5f5f5', borderRadius: 1 }}>
-          <Typography variant='body2' color='text.secondary'>
-            Payment Amount
+      {(totalAmount > 0 || priceVal !== undefined || beforePriceVal !== undefined) && (
+        <Box
+          sx={{
+            mb: 3,
+            p: 2.5,
+            backgroundColor: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: 2,
+          }}
+        >
+          <Typography
+            variant='h6'
+            sx={{ mb: 1.5, fontWeight: 600, fontSize: '1rem', color: 'text.primary' }}
+          >
+            Price Breakdown
           </Typography>
-          <Typography variant='h6' fontWeight={600}>
-            {currency} ${amount}
-          </Typography>
+
+          <Stack spacing={1} sx={{ mb: 1.5 }}>
+            {baseSessionPrice > 0 && (
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Typography variant='body2' color='text.secondary'>
+                  {sessionFeeLabel || 'Session Fee'}
+                </Typography>
+                <Typography
+                  variant='body2'
+                  fontWeight={500}
+                  sx={{ textAlign: 'right', ml: 'auto' }}
+                >
+                  ${baseSessionPrice.toFixed(2)}
+                </Typography>
+              </Box>
+            )}
+
+            {platformFee > 0 && (
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Typography variant='body2' color='text.secondary'>
+                  Speakwide Platform Fee{platformFeePercent ? ` (${platformFeePercent}%)` : ''}
+                </Typography>
+                <Typography
+                  variant='body2'
+                  fontWeight={500}
+                  sx={{ textAlign: 'right', ml: 'auto' }}
+                >
+                  ${platformFee.toFixed(2)}
+                </Typography>
+              </Box>
+            )}
+          </Stack>
+
+          <Box
+            sx={{
+              pt: 1.5,
+              borderTop: '1px dashed #cbd5e1',
+              display: 'flex',
+              justify: 'space-between',
+              alignItems: 'center',
+              width: '100%',
+            }}
+          >
+            <Typography variant='subtitle1' fontWeight={600}>
+              Total Due
+            </Typography>
+            <Typography
+              variant='h6'
+              color='primary.main'
+              fontWeight={700}
+              sx={{ textAlign: 'right', ml: 'auto' }}
+            >
+              ${totalAmount.toFixed(2)}
+            </Typography>
+          </Box>
         </Box>
       )}
+
+      {children}
 
       <Button
         type='button'
@@ -113,7 +211,7 @@ export default function PaymentProcessor({
             Processing Payment...
           </>
         ) : (
-          'Pay Now'
+          'Confirm Payment'
         )}
       </Button>
 

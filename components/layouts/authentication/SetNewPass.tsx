@@ -18,19 +18,23 @@ interface FormData {
 }
 
 export default function SetNewPass() {
-  const { token } = useSelector((state: RootState) => state.forgotPassTokenSlice);
+  const { token, role } = useSelector((state: RootState) => state.forgotPassTokenSlice);
   const router = useRouter();
   const newPassMutation = useMutation({
     mutationFn: setNewPassForgotApi,
     onSuccess: () => {
       toast.success('Password changed successfully.');
-      router.push('/auth/login');
+      router.push(
+        role === 'user' ? '/auth/login?type=organization' : '/auth/login?type=interpreter'
+      );
     },
   });
 
   useEffect(() => {
     if (!token) {
-      router.push('/auth/login');
+      router.push(
+        role === 'user' ? '/auth/login?type=organization' : '/auth/login?type=interpreter'
+      );
     }
   }, [token]);
 

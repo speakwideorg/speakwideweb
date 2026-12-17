@@ -1,10 +1,10 @@
-import ChatHistoryInt from '@/components/layouts/chatHistory/interpreter/ChatHistoryInt';
+import SessionChatPage from '@/components/SessionChat/SessionChatPage';
 import DashboardWrapper from '@/layout/DashboardWrapper/DashboardWrapper';
 
 const ChatHistory = () => {
   return (
     <DashboardWrapper pageTitle='Chat History' smallPadding isInterpreterType>
-      <ChatHistoryInt />
+      <SessionChatPage role='interpreter' />
     </DashboardWrapper>
   );
 };

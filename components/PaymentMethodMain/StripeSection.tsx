@@ -11,7 +11,7 @@ import AddCardSection from './AddCardSection';
 import ListCardSection from './ListCardSection';
 
 interface IProps {
-  getPaymentMethodId: (id: string) => void;
+  getPaymentMethodId: (id: string, type?: 'card' | 'bank') => void;
   cardAddSuccess: () => void;
 }
 
@@ -26,7 +26,9 @@ function StripeSection({ getPaymentMethodId, cardAddSuccess }: IProps) {
   const [addCardModal, setAddCardModal] = useState(false);
 
   const paymentList = listCardsQuery.data?.data?.data || [];
-  const bankList = listBankQuery.data?.data || [];
+  const bankList = Array.isArray(listBankQuery.data?.data)
+    ? listBankQuery.data.data
+    : (listBankQuery.data as any)?.data?.data || [];
 
   if (listCardsQuery.isLoading || listBankQuery.isLoading) {
     return (

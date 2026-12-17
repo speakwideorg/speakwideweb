@@ -1,14 +1,12 @@
+import { downloadFile } from '@/lib/functions/_helpers.lib';
 import CrossIcon from '@/ui/Icons/CrossIcon';
-import DocumentsIcon from '@/ui/Icons/DocumentsIcon';
-import { Box, Button, IconButton, InputLabel, Stack, Typography } from '@mui/material';
+import ImageIcon2 from '@/ui/Icons/ImageIcon2';
+import PdfIcon2 from '@/ui/Icons/PdfIcon2';
+import { Download as DownloadIcon } from '@mui/icons-material';
+import { Box, Button, IconButton, InputLabel, Stack, Tooltip, Typography } from '@mui/material';
+import dayjs, { Dayjs } from 'dayjs';
 import React, { useEffect, useState } from 'react';
 import FileExpiryDate from './FileExpiryDate';
-
-// Import your download icon - you can use any download icon from your icon library
-// import DownloadIcon from '@/ui/Icons/DownloadIcon';
-// Or use Material-UI's download icon
-import { Download as DownloadIcon } from '@mui/icons-material';
-import { Dayjs } from 'dayjs';
 
 interface IExistingFile {
   url: string;
@@ -35,29 +33,14 @@ interface IFileExpiryDateEditProps {
   maxFiles?: number;
 }
 
-// Download function
-export async function downloadFile(url: string, filename?: string) {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Failed to fetch file');
-
-    const blob = await response.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = filename || url.split('/').pop() || 'download';
-
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-
-    // Clean up
-    window.URL.revokeObjectURL(blobUrl);
-  } catch (error) {
-    console.error('Download failed:', error);
+const formatFileName = (fileName: string) => {
+  if (!fileName) return '';
+  const parts = fileName.split('-');
+  if (parts.length > 1 && !isNaN(Number(parts[0]))) {
+    return parts.slice(1).join('-');
   }
-}
+  return fileName;
+};
 
 export const FileExpiryDateEdit: React.FC<IFileExpiryDateEditProps> = ({
   existingFiles = [],
@@ -116,53 +99,97 @@ export const FileExpiryDateEdit: React.FC<IFileExpiryDateEditProps> = ({
             direction={'row'}
             alignItems={'center'}
             flexWrap={'wrap'}
-            gap={'5px'}
+            gap={'10px'}
             sx={{
-              mb: '8px',
+              mb: '12px',
             }}
           >
-            {keptFiles.map(file => (
-              <Stack
-                key={file.url}
-                direction={'row'}
-                alignItems={'center'}
-                flexWrap={'wrap'}
-                spacing={'8px'}
-                sx={{
-                  border: `1px solid rgb(217, 217, 217)`,
-                  borderRadius: '50px',
-                  py: '5px',
-                  pl: '15px',
-                }}
-              >
-                <i className='icon'>
-                  <DocumentsIcon IconWidth='20' IconHeight='20' />
-                </i>
-                <Typography variant='body2'>{file.filename}</Typography>
-                {file.expiryDate && (
-                  <Typography variant='caption' color='text.secondary'>
-                    (Expires: {new Date(file.expiryDate).toLocaleDateString()})
-                  </Typography>
-                )}
-                <IconButton
-                  size='small'
-                  aria-label='download'
-                  className='download-icon-btn'
-                  onClick={() => handleDownload(file.url, file.filename)}
-                  sx={{ p: 0.5 }}
+            {keptFiles.map(file => {
+              const displayName = formatFileName(file.filename);
+              const isPdf = file.filename?.toLowerCase().endsWith('.pdf');
+              return (
+                <Stack
+                  key={file.url}
+                  direction={'row'}
+                  alignItems={'center'}
+                  spacing={'8px'}
+                  sx={{
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    backgroundColor: 'background.paper',
+                    borderRadius: '24px',
+                    py: '6px',
+                    px: '12px',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                    transition: 'all 0.2s ease-in-out',
+                    '&:hover': {
+                      borderColor: 'primary.main',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                    },
+                    maxWidth: '100%',
+                  }}
                 >
-                  <DownloadIcon fontSize='small' />
-                </IconButton>
-                <Button
-                  disableRipple
-                  aria-label='remove'
-                  className='cross-icon-btn'
-                  onClick={() => handleRemoveExistingFile(file.url)}
-                >
-                  <CrossIcon />
-                </Button>
-              </Stack>
-            ))}
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '50%',
+                      backgroundColor: isPdf ? '#ffefef' : '#eef4ff',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {isPdf ? <PdfIcon2 /> : <ImageIcon2 />}
+                  </Box>
+                  <Tooltip title={displayName} arrow placement='top'>
+                    <Typography
+                      variant='body2'
+                      sx={{
+                        fontWeight: 600,
+                        maxWidth: { sm: '180px', xs: '120px' },
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {displayName}
+                    </Typography>
+                  </Tooltip>
+                  {file.expiryDate && (
+                    <Typography
+                      variant='caption'
+                      sx={{ color: 'text.secondary', fontSize: '11px', flexShrink: 0 }}
+                    >
+                      (Expires: {dayjs(file.expiryDate).format('MMM DD, YYYY')})
+                    </Typography>
+                  )}
+                  <IconButton
+                    size='small'
+                    aria-label='download'
+                    className='download-icon-btn'
+                    onClick={() => handleDownload(file.url, file.filename)}
+                    sx={{
+                      color: 'primary.main',
+                      p: 0.5,
+                      '&:hover': { backgroundColor: 'action.hover' },
+                    }}
+                  >
+                    <DownloadIcon fontSize='small' />
+                  </IconButton>
+                  <Button
+                    disableRipple
+                    aria-label='remove'
+                    className='cross-icon-btn'
+                    onClick={() => handleRemoveExistingFile(file.url)}
+                    sx={{ minWidth: 'auto', p: 0.5 }}
+                  >
+                    <CrossIcon />
+                  </Button>
+                </Stack>
+              );
+            })}
           </Stack>
         )}
 

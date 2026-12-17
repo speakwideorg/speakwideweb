@@ -4,14 +4,35 @@
     "details": [
       {
         "appID": "NJ9R23MKZC.com.speakwide.app",
-        "paths": ["/app/*"]
+        "paths": [
+          "/app/*"
+        ]
       },
       {
-        "appIDs": ["NJ9R23MKZC.com.speakwide.app"],
+        "appIDs": [
+          "NJ9R23MKZC.com.speakwide.app"
+        ],
         "components": [
           {
             "/": "/app/*",
             "comment": "Opens app for /app/ paths (iOS 13+)"
+          }
+        ]
+      },
+      {
+        "appID": "NJ9R23MKZC.com.speakwideinterpreter.app",
+        "paths": [
+          "/interpreter/*"
+        ]
+      },
+      {
+        "appIDs": [
+          "NJ9R23MKZC.com.speakwideinterpreter.app"
+        ],
+        "components": [
+          {
+            "/": "/interpreter/*",
+            "comment": "Opens app for /interpreter/ paths (iOS 13+)"
           }
         ]
       }

@@ -63,9 +63,14 @@ export interface ISessionDetailInterpreter {
   approvedBy: null | {
     _id: string;
     full_name: string;
-    email: string;
+    // Item 1: the interpreter's email is no longer sent to clients.
     profile_image: string;
+    average_rating?: number;
+    total_reviews?: number;
   };
+  isOnSite?: boolean;
+  session_status?: string;
+  isReviewed?: boolean;
   preferred_gender: string;
   client: {
     _id: string;
@@ -83,12 +88,28 @@ export interface ISessionDetailInterpreterRes extends BaseApiResponse {
   data: ISessionDetailInterpreter;
 }
 
+export interface ISessionDetails {
+  language_one: string;
+  language_two: string;
+  start_date_time: string;
+  end_date_time: string;
+  interpreter_type: string;
+  type: string;
+  format: string;
+  location: string | null;
+  details: string;
+  price: number;
+}
+
 export interface IRequestSessionRes extends BaseApiResponse {
   data: {
-    clientSecret: string;
-    paymentIntentId: string;
-    amount: number;
-    platform_fee_amount: string;
+    paymentBypassed?: boolean;
+    clientSecret?: string;
+    paymentIntentId?: string;
+    amount?: number;
+    before_price?: number;
+    platform_fee_amount?: number | string;
+    sessionDetails?: ISessionDetails;
   };
 }
 
@@ -96,7 +117,6 @@ export interface IEditSessionRes extends BaseApiResponse {
   data: {
     clientSecret?: string;
     paymentIntentId?: string;
-    platform_fee_amount: string;
     duration_comparision?: {
       existingStart: string; // ISO string
       existingEnd: string; // ISO string
@@ -107,6 +127,8 @@ export interface IEditSessionRes extends BaseApiResponse {
       existingDurationInMinutes: number;
       newDurationInMinutes: number;
       extraAmount: number;
+      before_price: number;
+      platform_fee_amount: number;
     };
   };
 }
@@ -123,6 +145,9 @@ export interface IClientSession {
   type: string;
   format: string;
   isFavorite?: boolean;
+  isOnSite?: boolean;
+  isReviewed?: boolean;
+  hasPendingAdjustment?: boolean;
   session_ref_number: string;
   interpreter_details?: {
     _id: string;
@@ -161,4 +186,36 @@ export interface ISessionFeedback {
   // audio_clarity: number;
   interpreter_performance: number;
   video_clarity: number;
+}
+
+export interface IInterpreterPublicReview {
+  _id: string;
+  rating: number;
+  details: string;
+  createdAt: string;
+}
+
+/** GET /api/user/interpreter-profile/:id — public, PII-free interpreter profile. */
+export interface IInterpreterPublicProfile {
+  _id: string;
+  full_name: string;
+  profile_image: string;
+  isCertified: boolean;
+  /** Item 1: always present on the new backend; derive from isCertified otherwise. */
+  qualification?: 'Certified' | 'Qualified';
+  city?: string;
+  state?: string;
+  /** "City, State" */
+  location_label?: string;
+  objectives: string;
+  languages: { _id: string; language_display_name: string }[];
+  areas_of_expertise: { _id: string; expertise_display_name: string }[];
+  average_rating: number;
+  total_reviews: number;
+  completedSessionsCount: number;
+  recent_reviews: IInterpreterPublicReview[];
+}
+
+export interface IInterpreterPublicProfileRes extends BaseApiResponse {
+  data: IInterpreterPublicProfile;
 }

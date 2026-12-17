@@ -33,6 +33,8 @@ import { useRouter } from 'next/router';
 import React, { useState } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 
+import AppointmentDetailsUser from '@/components/layouts/session/user/AppointmentDetails';
+
 interface IModalState {
   type: 'edit' | 'cancel' | '';
 }
@@ -42,6 +44,7 @@ const RequestsTab = () => {
 
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [selectedSessionId, setSelectedSessionId] = React.useState<string | null>(null);
+  const [detailSessionId, setDetailSessionId] = React.useState<string | null>(null);
   const open = Boolean(anchorEl);
 
   const [modalState, setModalState] = useState<IModalState>({ type: '' });
@@ -71,10 +74,7 @@ const RequestsTab = () => {
     handleMenuClose();
     if (actionLabel === 'Session Details') {
       if (selectedSessionId) {
-        router.replace({
-          pathname: router.pathname,
-          query: { sessionDetail: selectedSessionId },
-        });
+        setDetailSessionId(selectedSessionId);
       }
       return;
     }
@@ -258,6 +258,12 @@ const RequestsTab = () => {
           </Stack>
         </Box>
       </MuiModalWrapper>
+
+      <AppointmentDetailsUser
+        open={Boolean(detailSessionId)}
+        onClose={() => setDetailSessionId(null)}
+        sessionId={detailSessionId}
+      />
     </TabsWrapperPaper>
   );
 };

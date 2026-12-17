@@ -18,11 +18,13 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { parsePhoneNumber } from 'react-phone-number-input';
 import * as yup from 'yup';
 import ButtonCommon from '../../common/ButtonCommon';
+import { useRegistrationCaptcha } from '@/hooks/auth/useRegistrationCaptcha';
+import RegistrationCaptchaModal from '@/components/Captcha/RegistrationCaptchaModal';
 
 // Update schema to remove agreeToTerms since it's now in modal
 const signupSchemaUserModified = yup.object({
@@ -60,10 +62,11 @@ const signupSchemaUserModified = yup.object({
   agreeToSms: yup.boolean(),
 });
 
-type SignupFormData = yup.InferType<typeof signupSchemaUserModified>;
+type TSignupFormData = yup.InferType<typeof signupSchemaUserModified>;
 
 function SignupFormUser() {
   const [userAgreement, setUserAgreement] = useState(false);
+  const validatedForm = useRef<TSignupFormData | null>(null);
   const router = useRouter();
   const { sharingId } = router.query;
   const [acceptInvitation, setAcceptInvitation] = useState(false);
@@ -77,9 +80,8 @@ function SignupFormUser() {
   const {
     control,
     handleSubmit,
-    watch,
     formState: { errors },
-  } = useForm<SignupFormData>({
+  } = useForm<TSignupFormData>({
     resolver: yupResolver(signupSchemaUserModified),
     defaultValues: {
       fullName: '',
@@ -101,8 +103,16 @@ function SignupFormUser() {
 
   const userSignUpMutation = useMutation({
     mutationFn: signUpMutation,
-    onSuccess: response => {
-      const formData = watch();
+    retry: false,
+  });
+
+  const captcha = useRegistrationCaptcha<FormData, Awaited<ReturnType<typeof signUpMutation>>>({
+    action: 'user_signup',
+    onSuccess: (response, submitted) => {
+      const formData = {
+        email: String(submitted.get('email')),
+        phoneNumber: String(submitted.get('phone')),
+      };
       const emailStoreSuccess = saveInSessionStorage(
         storageKeys.sessionStorage.otpEmail,
         formData.email
@@ -121,9 +131,18 @@ function SignupFormUser() {
         router.push('/auth/verify-otp/');
       }
     },
+    submit: async (payload, token, version) => {
+      const body = new FormData();
+      payload.forEach((value, key) => body.append(key, value));
+      body.set('recaptchaToken', token);
+      body.set('recaptchaVersion', version);
+      return userSignUpMutation.mutateAsync(body);
+    },
   });
 
-  const onSubmit = (data: SignupFormData) => {
+  const onSubmit = (data: TSignupFormData) => {
+    if (captcha.busy || captcha.blocked) return;
+    validatedForm.current = { ...data };
     setUserAgreement(true);
     return data;
   };
@@ -131,6 +150,11 @@ function SignupFormUser() {
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        {captcha.cooldown > 0 && !captcha.challengeOpen && (
+          <Typography role='status'>
+            Try again in {captcha.cooldown} seconds. Your details are still here.
+          </Typography>
+        )}
         <Grid2 container spacing={2}>
           <Grid2 size={{ xs: 12 }}>
             <Controller
@@ -281,7 +305,7 @@ function SignupFormUser() {
                     },
                   }}
                 >
-                  I agree the
+                  I accept the shared subscription invitation
                 </Typography>
               }
             />
@@ -294,7 +318,8 @@ function SignupFormUser() {
               color='primary'
               className='primary-gradiant-btn'
               fullWidth
-              loading={userSignUpMutation.isPending}
+              loading={captcha.busy}
+              disabled={captcha.blocked}
             >
               Continue
             </ButtonCommon>
@@ -340,28 +365,41 @@ function SignupFormUser() {
         }}
       >
         <UserSignupAgreement
-          handleClose={() => setUserAgreement(false)}
+          busy={captcha.busy}
+          handleClose={() => {
+            if (!captcha.busy) setUserAgreement(false);
+          }}
           content={agreement?.content}
           handleContinue={() => {
-            const formData = watch();
-            const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const formData = validatedForm.current;
+            if (!formData || captcha.busy || captcha.blocked) return;
             const submitData = new FormData();
-            submitData.append('full_name', formData.fullName);
-            submitData.append('email', formData.email);
-            submitData.append('phone', formData.phoneNumber);
-            submitData.append('password', formData.password);
-            submitData.append('confirm_password', formData.confirmPassword);
-            submitData.append('timeZone', userTimeZone);
-            submitData.append('has_sms_consent', String(formData.agreeToSms));
-            submitData.append('deviceType', 'Web');
-            userSignUpMutation.mutate(submitData);
-            if (acceptInvitation && typeof sharingId === 'string') {
-              submitData.append('sharingId', sharingId);
-            }
+            submitData.set('full_name', formData.fullName);
+            submitData.set('email', formData.email);
+            submitData.set('phone', formData.phoneNumber);
+            submitData.set('password', formData.password);
+            submitData.set('confirm_password', formData.confirmPassword);
+            submitData.set('timeZone', Intl.DateTimeFormat().resolvedOptions().timeZone);
+            submitData.set('has_sms_consent', String(formData.agreeToSms));
+            submitData.set('deviceType', 'Web');
+            if (acceptInvitation && typeof sharingId === 'string')
+              submitData.set('sharingId', sharingId);
+            validatedForm.current = null;
             setUserAgreement(false);
+            void captcha.begin(submitData);
           }}
         />
       </MuiModalWrapper>
+      <RegistrationCaptchaModal
+        open={captcha.challengeOpen}
+        busy={captcha.busy}
+        cooldown={captcha.cooldown}
+        revision={captcha.revision}
+        message={captcha.message}
+        onEvent={captcha.widgetEvent}
+        onSolve={captcha.solve}
+        onCancel={captcha.cancel}
+      />
     </>
   );
 }

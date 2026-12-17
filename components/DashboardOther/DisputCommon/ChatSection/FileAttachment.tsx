@@ -1,3 +1,4 @@
+import { baseUrlMedia } from '@/api/endpoints';
 import { downloadFile, formatFileSize } from '@/hooks/utils/messageUtils';
 import { IFileAttachment } from '@/typescript/types/chat.types';
 
@@ -8,12 +9,12 @@ import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import VideoFileIcon from '@mui/icons-material/VideoFile';
 import { Box, IconButton, Paper, Stack, Typography, useTheme } from '@mui/material';
 
-interface FileAttachmentProps {
+interface IFileAttachmentProps {
   file: IFileAttachment;
   isCurrentUser: boolean;
 }
 
-export function FileAttachment({ file }: FileAttachmentProps) {
+export function FileAttachment({ file }: IFileAttachmentProps) {
   const theme = useTheme();
 
   const getFileIcon = (type: string) => {
@@ -28,7 +29,11 @@ export function FileAttachment({ file }: FileAttachmentProps) {
     downloadFile(fileName);
   };
 
-  // console.log(file, '***');
+  const isImage =
+    file.type?.includes('image') || /\.(png|jpe?g|gif|webp|svg)$/i.test(file.file || '');
+  const cleanBase = (baseUrlMedia || '').replace(/\/+$/, '');
+  const cleanFile = (file.file || '').replace(/^\/+/, '');
+  const imageUrl = `${cleanBase}/uploads/message_files/${cleanFile}`;
 
   return (
     <Paper
@@ -40,6 +45,23 @@ export function FileAttachment({ file }: FileAttachmentProps) {
         border: `1px solid ${theme.palette.divider}`,
       }}
     >
+      {isImage && (
+        <Box
+          component='img'
+          src={imageUrl}
+          alt={file.file}
+          sx={{
+            width: '100%',
+            maxHeight: 220,
+            borderRadius: 1,
+            objectFit: 'cover',
+            cursor: 'pointer',
+            mb: 1,
+            display: 'block',
+          }}
+          onClick={() => window.open(imageUrl, '_blank')}
+        />
+      )}
       <Stack direction='row' alignItems='center' spacing={1}>
         <Box
           sx={{

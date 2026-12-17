@@ -14,13 +14,14 @@ import MultiSelect from '@/ui/MultiSelect/MultiSelect';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Box, Divider, Grid2, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, SubmitHandler, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import * as yup from 'yup';
 import ButtonCommon from '../../common/ButtonCommon';
 import FileExpiryDate from '../../common/FileExpiryDate';
 import FileUploadMultiple from '../../common/FileUploadMultiple';
+import AddressAutocomplete, { StructuredAddress } from '@/components/common/AddressAutocomplete';
 
 // Define the interface first
 interface IFormData {
@@ -42,6 +43,15 @@ const validationSchema: yup.ObjectSchema<IFormData> = InterPreterSignup2;
 function AddProfileDetailsForm() {
   const [cetrificateExpiry, setCetrificateExpiry] = useState<string[]>([]);
   const [verifyModal, setVerifyModal] = useState({ status: false, id: '' });
+  const [structuredAddress, setStructuredAddress] = useState<StructuredAddress>({
+    address: '',
+    city: '',
+    state: '',
+    zip: '',
+    country: 'US',
+    lat: null,
+    lng: null,
+  });
 
   const langListQuery = useQuery({ queryKey: queryKeys.langList, queryFn: langListApi });
   const areaInterestQuery = useQuery({
@@ -49,11 +59,28 @@ function AddProfileDetailsForm() {
     queryFn: areaOfInterestApi,
   });
 
-  const langList =
-    langListQuery?.data?.data?.map(item => ({
-      label: item.language_display_name,
-      value: item._id,
-    })) || [];
+  const langList = useMemo(
+    () =>
+      langListQuery?.data?.data?.map(item => ({
+        label: item.language_display_name,
+        value: item._id,
+      })) || [],
+    [langListQuery?.data?.data]
+  );
+
+  const defaultSignupLanguageIds = useMemo(() => {
+    const rawList = langListQuery?.data?.data || [];
+    if (rawList.length === 0) return [];
+    const hasExplicitDefaultFlag = rawList.some(
+      item => typeof item.isDefaultAtSignup === 'boolean'
+    );
+    if (hasExplicitDefaultFlag) {
+      return rawList.filter(item => item.isDefaultAtSignup).map(item => item._id);
+    }
+    return rawList
+      .filter(item => /^english$/i.test((item.language_display_name || '').trim()))
+      .map(item => item._id);
+  }, [langListQuery?.data?.data]);
 
   const interestList =
     areaInterestQuery?.data?.data?.map(item => ({
@@ -78,9 +105,11 @@ function AddProfileDetailsForm() {
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, dirtyFields },
     setError,
     clearErrors,
+    setValue,
+    getValues,
     watch,
   } = useForm<IFormData>({
     resolver: yupResolver(validationSchema),
@@ -95,6 +124,31 @@ function AddProfileDetailsForm() {
       ein: '',
     },
   });
+
+  const hasAppliedDefaultLanguagesRef = useRef(false);
+
+  useEffect(() => {
+    if (hasAppliedDefaultLanguagesRef.current) return;
+    if (!langListQuery?.data?.data?.length) return;
+    hasAppliedDefaultLanguagesRef.current = true;
+    const current = getValues('supportedLanguages') || [];
+    if (
+      !dirtyFields.supportedLanguages &&
+      current.length === 0 &&
+      defaultSignupLanguageIds.length > 0
+    ) {
+      setValue('supportedLanguages', defaultSignupLanguageIds, {
+        shouldValidate: false,
+        shouldDirty: false,
+      });
+    }
+  }, [
+    langListQuery?.data?.data,
+    defaultSignupLanguageIds,
+    dirtyFields.supportedLanguages,
+    getValues,
+    setValue,
+  ]);
 
   const socialSecurityNumber = watch('socialSecurityNumber');
   const ein = watch('ein');
@@ -149,6 +203,16 @@ function AddProfileDetailsForm() {
     formData.append('social_security_number', data.socialSecurityNumber || '');
     formData.append('ein', data.ein || '');
     formData.append('address', data.address);
+    if (structuredAddress.city) formData.append('city', structuredAddress.city);
+    if (structuredAddress.state) formData.append('state', structuredAddress.state);
+    if (structuredAddress.zip) formData.append('zip', structuredAddress.zip);
+    if (structuredAddress.country) formData.append('country', structuredAddress.country);
+    if (structuredAddress.lat !== null && structuredAddress.lat !== undefined) {
+      formData.append('lat', String(structuredAddress.lat));
+    }
+    if (structuredAddress.lng !== null && structuredAddress.lng !== undefined) {
+      formData.append('lng', String(structuredAddress.lng));
+    }
     formData.append('gender', data.gender);
     formData.append('objectives', data.aboutMe);
     formData.append('isCertified', `${Boolean(data.certificatesFiles.length)}`);
@@ -270,36 +334,41 @@ function AddProfileDetailsForm() {
               <Controller
                 name='supportedLanguages'
                 control={control}
-                render={({ field }) => (
-                  <MultiSelect
-                    options={langList}
-                    defaultValue={field.value}
-                    onChange={(_event, newValue, _reason, _details) => {
-                      const values = newValue
-                        .map(item => {
-                          if (typeof item === 'string') {
-                            return item;
-                          }
-                          return item?.value;
-                        })
-                        .filter((value): value is string => value !== undefined);
+                render={({ field }) => {
+                  const selectedLanguages = langList.filter(option =>
+                    (field.value || []).includes(option.value)
+                  );
+                  return (
+                    <MultiSelect
+                      options={langList}
+                      value={selectedLanguages}
+                      onChange={(_event, newValue, _reason, _details) => {
+                        const values = newValue
+                          .map(item => {
+                            if (typeof item === 'string') {
+                              return item;
+                            }
+                            return item?.value;
+                          })
+                          .filter((value): value is string => value !== undefined);
 
-                      field.onChange(values);
-                    }}
-                    popupIcon={<SelectArrowBtnIcon />}
-                    renderInput={params => (
-                      <TextField
-                        {...params}
-                        multiline
-                        rows={2}
-                        variant='filled'
-                        placeholder='Select your languages'
-                        error={!!errors.supportedLanguages}
-                        helperText={errors.supportedLanguages?.message}
-                      />
-                    )}
-                  />
-                )}
+                        field.onChange(values);
+                      }}
+                      popupIcon={<SelectArrowBtnIcon />}
+                      renderInput={params => (
+                        <TextField
+                          {...params}
+                          multiline
+                          rows={2}
+                          variant='filled'
+                          placeholder='Select your languages'
+                          error={!!errors.supportedLanguages}
+                          helperText={errors.supportedLanguages?.message}
+                        />
+                      )}
+                    />
+                  );
+                }}
               />
             </Box>
           </Grid2>
@@ -311,11 +380,15 @@ function AddProfileDetailsForm() {
                 name='address'
                 control={control}
                 render={({ field }) => (
-                  <InputFieldCommon
+                  <AddressAutocomplete
                     labelName='Address'
                     placeholder='Enter your address'
                     value={field.value}
                     onChange={field.onChange}
+                    onAddressSelect={(addrData: StructuredAddress) => {
+                      field.onChange(addrData.address);
+                      setStructuredAddress(addrData);
+                    }}
                     error={!!errors.address}
                     helperText={errors.address?.message}
                   />

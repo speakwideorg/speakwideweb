@@ -1,4 +1,5 @@
 import {
+  IFreePlanSubscribeRes,
   IPlanUserRes,
   ISubscriptionInterpreterRes,
   ISubscriptionPlanUser,
@@ -22,5 +23,21 @@ export const subscriptionListUserApi = async () => {
 
 export const pricingListUserApi = async () => {
   const res = await axiosInstance.get<IPlanUserRes>(endpoints.subscription.user.pricingPlan);
+  return res.data;
+};
+
+export const subscribeFreePlanUserApi = async (body: { planId: string }) => {
+  const res = await axiosInstance.post<IFreePlanSubscribeRes>(
+    endpoints.subscription.user.subscribeFreePlan,
+    body
+  );
+  return res.data;
+};
+
+export const subscribeFreePlanInterpreterApi = async (body: { planId: string }) => {
+  const res = await axiosInstance.post<IFreePlanSubscribeRes>(
+    endpoints.subscription.interpreter.subscribeFreePlan,
+    body
+  );
   return res.data;
 };

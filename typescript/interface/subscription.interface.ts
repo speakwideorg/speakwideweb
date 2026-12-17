@@ -10,6 +10,8 @@ export interface IPlanFeaturesInter {
   pay_frequency: IPayFrequencyInter;
   no_of_sessions?: number;
   isUnlimitedSession?: boolean;
+  audio?: boolean;
+  video?: boolean;
   priority_response: boolean;
   allday_support: boolean;
 }
@@ -275,4 +277,12 @@ export interface IBankAccountPayment {
 
 export interface IBankAccountPaymentRes extends BaseApiResponse {
   data: IBankAccountPayment[];
+}
+
+export interface IFreePlanSubscribeRes extends BaseApiResponse {
+  data: {
+    free: boolean;
+    planTitle: string;
+    subscriptionId: string;
+  };
 }

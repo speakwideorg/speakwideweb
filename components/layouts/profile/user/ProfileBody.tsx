@@ -6,7 +6,7 @@ import BusinessIcon from '@/ui/Icons/BusinessIcon';
 import BusinessIcon2 from '@/ui/Icons/BusinessIcon2';
 import MapIcon from '@/ui/Icons/MapIcon';
 import ProfileDetailsIcon from '@/ui/Icons/ProfileDetailsIcon';
-import { Box, CircularProgress, Grid2, Stack, Typography } from '@mui/material';
+import { Alert, Box, CircularProgress, Grid2, Stack, Typography } from '@mui/material';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
 
@@ -22,8 +22,15 @@ function ProfileBody() {
     );
   }
 
+  const isSsoUser = Boolean(userData?.isSsoLoggedIn);
+
   return (
     <Box className='inner-main-box'>
+      {isSsoUser && (
+        <Alert severity='info' sx={{ mb: 3, borderRadius: 2, fontWeight: 600 }}>
+          Your account information is managed by your workspace.
+        </Alert>
+      )}
       <Stack
         direction={{ sm: 'row', xs: 'column' }}
         alignItems={{ sm: 'center', xs: 'flex-start' }}
@@ -49,17 +56,19 @@ function ProfileBody() {
             {userData?.full_name}
           </Typography>
         </Stack>
-        <CustomButtonPrimary
-          disableRipple
-          variant='outlined'
-          aria-label='Edit Profile'
-          className='edit-button'
-          onClick={() => {
-            router.push('/user/dashboard/account/edit');
-          }}
-        >
-          Edit Profile
-        </CustomButtonPrimary>
+        {!isSsoUser && (
+          <CustomButtonPrimary
+            disableRipple
+            variant='outlined'
+            aria-label='Edit Profile'
+            className='edit-button'
+            onClick={() => {
+              router.push('/user/dashboard/account/edit');
+            }}
+          >
+            Edit Profile
+          </CustomButtonPrimary>
+        )}
       </Stack>
       <Box className='body-box'>
         <Grid2 container spacing={{ sm: '37px', xs: '20px' }}>

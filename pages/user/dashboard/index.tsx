@@ -4,6 +4,7 @@ import AppointmentDetailsUser from '@/components/layouts/session/user/Appointmen
 import CompletedTab from '@/components/layouts/session/user/CompletedTab';
 import RequestsTab from '@/components/layouts/session/user/RequestsTab';
 import ScheduledTab from '@/components/layouts/session/user/ScheduledTab';
+import PendingAdjustmentsBanner from '@/components/SessionAdjustment/PendingAdjustmentsBanner';
 import DashboardWrapper from '@/layout/DashboardWrapper/DashboardWrapper';
 
 const Index = () => {
@@ -23,6 +24,7 @@ const Index = () => {
   ];
   return (
     <DashboardWrapper pageTitle='Dashboard'>
+      <PendingAdjustmentsBanner />
       <DashboardMainTab tabs={tabsItem} />
       <AppointmentDetailsUser />
     </DashboardWrapper>

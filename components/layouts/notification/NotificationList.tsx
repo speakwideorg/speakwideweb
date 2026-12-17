@@ -1,5 +1,7 @@
 import { getAllNotificationApi } from '@/api/functions/notifications';
-import { queryKeys } from '@/config/constants';
+import { chatPagePath } from '@/components/SessionChat/chat.utils';
+import { queryKeys, storageKeys } from '@/config/constants';
+import { getCookie } from '@/lib/functions/storage.lib';
 import { useNotificationHandler } from '@/hooks/useNotificationHandler';
 import { Box, CircularProgress, List, ListItem, ListItemText, Typography } from '@mui/material';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -127,6 +129,18 @@ function NotificationList() {
                 return;
               }
 
+              if (notif.data.type === 'session_chat_message' && notif.data?.session_id) {
+                const role =
+                  getCookie(storageKeys.cookies.userRole) === 'interpreter'
+                    ? 'interpreter'
+                    : 'user';
+                window.open(
+                  `${baseUrl}${chatPagePath(role, String(notif.data.session_id))}`,
+                  '_blank'
+                );
+                return;
+              }
+
               if (notif.data.type === 'subscription_sharing') {
                 window.open(`${baseUrl}/user/dashboard/payment-subscription/?section=invitation`);
               }
@@ -151,7 +165,7 @@ function NotificationList() {
                     {notif.data.body}
                   </Typography>
                   <Typography component='span' variant='caption' color='text.disabled'>
-                    {dayjs(notif.sent_at).fromNow()}
+                    {dayjs(notif.sent_at ?? notif.createdAt).fromNow()}
                   </Typography>
                 </Box>
               }

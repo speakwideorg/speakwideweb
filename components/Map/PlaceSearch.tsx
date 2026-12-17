@@ -15,7 +15,6 @@ import {
   Popper,
   Typography,
 } from '@mui/material';
-import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { useEffect, useRef, useState } from 'react';
 
 export interface GooglePlace {
@@ -36,11 +35,16 @@ interface PlaceSearchProps {
   isLoading?: boolean;
 }
 
-interface PlaceSuggestion {
-  placePrediction: google.maps.places.PlacePrediction;
+export interface PlaceSuggestion {
+  placeId: string;
   text: string;
   secondaryText: string;
 }
+
+const generateSessionToken = () =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : Math.random().toString(36).substring(2) + Date.now().toString(36);
 
 const PlaceSearch: React.FC<PlaceSearchProps> = ({
   onPlaceSelect,
@@ -48,23 +52,17 @@ const PlaceSearch: React.FC<PlaceSearchProps> = ({
   onChange,
   isLoading = false,
 }) => {
-  const places = useMapsLibrary('places');
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
-  const [isUserTyping, setIsUserTyping] = useState(false); // NEW: Track if user is typing
+  const [isUserTyping, setIsUserTyping] = useState(false); // Track if user is typing
   const inputRef = useRef<HTMLInputElement>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
-  const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
-
-  useEffect(() => {
-    if (!places) return;
-    sessionTokenRef.current = new places.AutocompleteSessionToken();
-  }, [places]);
+  const sessionTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     // Only fetch suggestions if user is actively typing
-    if (!places || !value || value.length < 3 || !isUserTyping) {
+    if (!value || value.trim().length < 3 || !isUserTyping) {
       setSuggestions([]);
       setShowSuggestions(false);
       return;
@@ -73,23 +71,23 @@ const PlaceSearch: React.FC<PlaceSearchProps> = ({
     const timeoutId = setTimeout(async () => {
       setIsFetching(true);
       try {
-        const request: google.maps.places.AutocompleteRequest = {
-          input: value,
-          sessionToken: sessionTokenRef.current || undefined,
-        };
+        if (!sessionTokenRef.current) {
+          sessionTokenRef.current = generateSessionToken();
+        }
 
-        const { suggestions: fetchedSuggestions } =
-          await places.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
+        const res = await fetch(
+          `/api/places/autocomplete?input=${encodeURIComponent(
+            value.trim()
+          )}&sessionToken=${encodeURIComponent(sessionTokenRef.current)}`
+        );
 
-        const formattedSuggestions: PlaceSuggestion[] = fetchedSuggestions
-          .filter(suggestion => suggestion.placePrediction !== null)
-          .map(suggestion => ({
-            placePrediction: suggestion.placePrediction!,
-            text: suggestion.placePrediction!.mainText?.text || '',
-            secondaryText: suggestion.placePrediction!.secondaryText?.text || '',
-          }));
+        if (!res.ok) {
+          setSuggestions([]);
+          return;
+        }
 
-        setSuggestions(formattedSuggestions);
+        const data = await res.json();
+        setSuggestions(data.suggestions || []);
         setShowSuggestions(true);
       } catch (error) {
         console.error('Error fetching suggestions:', error);
@@ -100,22 +98,31 @@ const PlaceSearch: React.FC<PlaceSearchProps> = ({
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [value, places, isUserTyping]); // Added isUserTyping dependency
+  }, [value, isUserTyping]);
 
   const handleSuggestionClick = async (suggestion: PlaceSuggestion) => {
     try {
-      const { place } = await suggestion.placePrediction.toPlace().fetchFields({
-        fields: ['location', 'formattedAddress', 'displayName'],
-      });
+      const token = sessionTokenRef.current || '';
+      const res = await fetch(
+        `/api/places/details?placeId=${encodeURIComponent(
+          suggestion.placeId
+        )}${token ? `&sessionToken=${encodeURIComponent(token)}` : ''}`
+      );
 
-      if (place.location) {
+      if (!res.ok) {
+        throw new Error('Failed to fetch place details');
+      }
+
+      const data = await res.json();
+
+      if (data.location) {
         const googlePlace: GooglePlace = {
-          formatted_address: place.formattedAddress || undefined,
-          name: place.displayName || undefined,
+          formatted_address: data.formattedAddress || undefined,
+          name: suggestion.text || undefined,
           geometry: {
             location: {
-              lat: () => place.location!.lat(),
-              lng: () => place.location!.lng(),
+              lat: () => data.location.lat,
+              lng: () => data.location.lng,
             },
           },
         };
@@ -123,10 +130,7 @@ const PlaceSearch: React.FC<PlaceSearchProps> = ({
         onPlaceSelect(googlePlace);
         setShowSuggestions(false);
         setIsUserTyping(false); // Reset typing state
-
-        if (places) {
-          sessionTokenRef.current = new places.AutocompleteSessionToken();
-        }
+        sessionTokenRef.current = null;
       }
     } catch (error) {
       console.error('Error fetching place details:', error);
@@ -140,6 +144,7 @@ const PlaceSearch: React.FC<PlaceSearchProps> = ({
       setSuggestions([]);
       setShowSuggestions(false);
       setIsUserTyping(false);
+      sessionTokenRef.current = null;
     }
   };
 

@@ -18,10 +18,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import ButtonCommon from '../../common/ButtonCommon';
+import { useRegistrationCaptcha } from '@/hooks/auth/useRegistrationCaptcha';
+import RegistrationCaptchaModal from '@/components/Captcha/RegistrationCaptchaModal';
 
 // Define form data type
 interface IFormData {
@@ -35,15 +37,10 @@ interface IFormData {
 
 export default function SignupInterpreter() {
   const [interpreterAgrement, setInterpreterAgrement] = useState(false);
+  const validatedForm = useRef<IFormData | null>(null);
   const signupMutation = useMutation({
     mutationFn: signupInterpreterApiV2,
-    onSuccess: data => {
-      sessionStorage.setItem(storageKeys.sessionStorage.onBoardData, JSON.stringify(data));
-      setCookieClient(storageKeys.cookies.onBoardToken, data.data.token);
-      setCookieClient(storageKeys.cookies.userRole, 'interpreter');
-      toast.success('Registration successful');
-      router.push('/interpreter/onboard/add-profile-details');
-    },
+    retry: false,
   });
 
   const { data } = useQuery({
@@ -59,7 +56,6 @@ export default function SignupInterpreter() {
     control,
     handleSubmit,
     formState: { errors },
-    watch,
   } = useForm<IFormData>({
     resolver: yupResolver(singupSchemaInterpreter),
     defaultValues: {
@@ -73,7 +69,29 @@ export default function SignupInterpreter() {
     mode: 'onTouched',
   });
 
+  const captcha = useRegistrationCaptcha<
+    Omit<Parameters<typeof signupInterpreterApiV2>[0], 'recaptchaToken' | 'recaptchaVersion'>,
+    Awaited<ReturnType<typeof signupInterpreterApiV2>>
+  >({
+    action: 'interpreter_signup',
+    onSuccess: data => {
+      sessionStorage.setItem(storageKeys.sessionStorage.onBoardData, JSON.stringify(data));
+      setCookieClient(storageKeys.cookies.onBoardToken, data.data.token);
+      setCookieClient(storageKeys.cookies.userRole, 'interpreter');
+      toast.success('Registration successful');
+      router.push('/interpreter/onboard/add-profile-details');
+    },
+    submit: (payload, token, version) =>
+      signupMutation.mutateAsync({
+        ...payload,
+        recaptchaToken: token,
+        recaptchaVersion: version,
+      }),
+  });
+
   const onSubmit = (data: IFormData) => {
+    if (captcha.busy || captcha.blocked) return;
+    validatedForm.current = { ...data };
     setInterpreterAgrement(true);
     return data;
   };
@@ -81,6 +99,11 @@ export default function SignupInterpreter() {
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        {captcha.cooldown > 0 && !captcha.challengeOpen && (
+          <Typography role='status'>
+            Try again in {captcha.cooldown} seconds. Your details are still here.
+          </Typography>
+        )}
         <Grid2 container spacing={2}>
           <Grid2 size={{ xs: 12 }}>
             <Controller
@@ -219,7 +242,8 @@ export default function SignupInterpreter() {
               className='primary-gradiant-btn'
               fullWidth
               type='submit'
-              loading={signupMutation.isPending}
+              loading={captcha.busy}
+              disabled={captcha.blocked}
             >
               Continue
             </ButtonCommon>
@@ -265,25 +289,40 @@ export default function SignupInterpreter() {
         }}
       >
         <InterpreterSignupAgrement
-          handleClose={() => setInterpreterAgrement(false)}
+          busy={captcha.busy}
+          handleClose={() => {
+            if (!captcha.busy) setInterpreterAgrement(false);
+          }}
           content={agreement?.content}
           handleContinue={() => {
-            const formData = watch();
-            const deviceToken = getCookie(storageKeys.cookies.fcmToken);
-            const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-            signupMutation.mutate({
+            const formData = validatedForm.current;
+            if (!formData || captcha.busy || captcha.blocked) return;
+            const payload = {
               full_name: formData.fullName,
               email: formData.email,
               phone: formData.phoneNumber,
               password: formData.password,
               confirm_password: formData.confirmPassword,
-              timeZone: userTimeZone,
-              deviceToken: deviceToken || '',
-            });
+              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              deviceToken: getCookie(storageKeys.cookies.fcmToken) || '',
+              has_sms_consent: String(!!formData.agreeToSms),
+            };
+            validatedForm.current = null;
             setInterpreterAgrement(false);
+            void captcha.begin(payload);
           }}
         />
       </MuiModalWrapper>
+      <RegistrationCaptchaModal
+        open={captcha.challengeOpen}
+        busy={captcha.busy}
+        cooldown={captcha.cooldown}
+        revision={captcha.revision}
+        message={captcha.message}
+        onEvent={captcha.widgetEvent}
+        onSolve={captcha.solve}
+        onCancel={captcha.cancel}
+      />
     </>
   );
 }

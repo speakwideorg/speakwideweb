@@ -5,12 +5,12 @@ import RadioUncheckIcon from '@/ui/Icons/RadioUncheckIcon';
 import { Box, Chip, List, ListItem, Radio, Stack, Typography } from '@mui/material';
 import { useRouter } from 'next/router';
 
-type plansFeatureDetails = {
+type TPlansFeatureDetails = {
   name: string;
   status: boolean;
 };
 
-export interface PricingCardInterface {
+export interface IPricingCardInterface {
   name: string;
   trial: string;
   price: string;
@@ -18,8 +18,9 @@ export interface PricingCardInterface {
   priceDetails: string;
   hasRequest?: boolean;
   isFree?: boolean;
+  isSubscribed?: boolean;
   noSubBtn?: boolean;
-  plansFeature?: plansFeatureDetails[];
+  plansFeature?: TPlansFeatureDetails[];
   type?: 'interpreter';
   handleSubscribeClick?: () => void;
 }
@@ -33,10 +34,11 @@ function PricingCard({
   hasRequest,
   type,
   isFree,
+  isSubscribed,
   noSubBtn,
   handleSubscribeClick,
   id,
-}: PricingCardInterface) {
+}: IPricingCardInterface) {
   const router = useRouter();
 
   // console.log(trial, '***t');
@@ -49,13 +51,14 @@ function PricingCard({
             <Typography variant='h4' className='typePrc'>
               {name}
             </Typography>
-            {type === 'interpreter' ? (
-              <Typography variant='body1'>+ {trial} free trial</Typography>
-            ) : (
-              <Typography variant='body1'>
-                + Get <strong style={{ fontWeight: 600 }}>{trial}</strong> free trial
-              </Typography>
-            )}
+            {Boolean(trial && parseInt(trial, 10) > 0) &&
+              (type === 'interpreter' ? (
+                <Typography variant='body1'>+ {trial} free trial</Typography>
+              ) : (
+                <Typography variant='body1'>
+                  + Get <strong style={{ fontWeight: 600 }}>{trial}</strong> free trial
+                </Typography>
+              ))}
           </Box>
           <Box className='priceAmount'>
             {!isFree ? (
@@ -97,10 +100,11 @@ function PricingCard({
             type='button'
             variant='outlined'
             color='primary'
-            onClick={handleSubscribeClick}
+            disabled={isSubscribed}
+            onClick={isSubscribed ? undefined : handleSubscribeClick}
             className='subs-btn'
           >
-            Subscribe
+            {isSubscribed ? 'Joined' : 'Subscribe'}
           </CustomButtonPrimary>
         )}
         <Box className='PricingCardMiddle'>
@@ -120,7 +124,11 @@ function PricingCard({
         <Box className='PricingCardBtm'>
           {type !== 'interpreter' &&
             !noSubBtn &&
-            (!hasRequest ? (
+            (isSubscribed ? (
+              <CustomButtonPrimary type='button' variant='outlined' color='primary' disabled>
+                Joined
+              </CustomButtonPrimary>
+            ) : !hasRequest ? (
               <CustomButtonPrimary
                 type='button'
                 variant='outlined'

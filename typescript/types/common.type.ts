@@ -29,6 +29,7 @@ export type userLoginData = {
   stripeCustomerId: string;
   isProfileCompleted: boolean;
   isBusinessAdded: boolean;
+  isEnterpriseUser?: boolean;
   addedByAdmin: boolean;
   isDeleted: boolean;
   isAcceptAllPolicies: boolean;

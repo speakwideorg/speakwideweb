@@ -1,10 +1,10 @@
-import ChatHistoryUser from '@/components/layouts/chatHistory/user/ChatHistoryUser';
+import SessionChatPage from '@/components/SessionChat/SessionChatPage';
 import DashboardWrapper from '@/layout/DashboardWrapper/DashboardWrapper';
 
 const ChatHistory = () => {
   return (
     <DashboardWrapper pageTitle='Chat History' smallPadding>
-      <ChatHistoryUser />
+      <SessionChatPage role='user' />
     </DashboardWrapper>
   );
 };

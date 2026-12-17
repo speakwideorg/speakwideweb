@@ -17,8 +17,14 @@ export function CustomTabPanel({ children, value, index, ...other }: ITabPanelPr
   );
 }
 
-const CommonTabs: React.FC<IDynamicTabsProps> = ({ tabs, className, onTabChange }) => {
-  const [value, setValue] = React.useState(0);
+const CommonTabs: React.FC<IDynamicTabsProps> = ({ tabs, className, onTabChange, activeTab }) => {
+  const [value, setValue] = React.useState(activeTab ?? 0);
+
+  React.useEffect(() => {
+    if (activeTab !== undefined) {
+      setValue(activeTab);
+    }
+  }, [activeTab]);
 
   const handleChange = (event: React.SyntheticEvent, newValue: number) => {
     setValue(newValue);

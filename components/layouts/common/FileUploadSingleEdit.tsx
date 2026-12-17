@@ -19,6 +19,7 @@ export interface IFileUploadSingleEdit extends Omit<BoxProps, 'onChange'> {
   onChange?: (data: { keepUrl: string | null; newFile: File | null }) => void;
   size?: number;
   error?: string;
+  disabled?: boolean;
 }
 
 // Download function
@@ -65,6 +66,7 @@ function FileUploadSingleEdit({
   size,
   sx,
   error,
+  disabled = false,
   ...rest
 }: IFileUploadSingleEdit) {
   const [keptFile, setKeptFile] = useState<IExistingFile | null>(existingFile || null);
@@ -123,14 +125,16 @@ function FileUploadSingleEdit({
             <DownloadIcon fontSize='small' />
           </IconButton>
 
-          <IconButton
-            size='small'
-            aria-label='remove'
-            onClick={handleRemoveExistingFile}
-            sx={{ p: 0.5 }}
-          >
-            <CrossIcon />
-          </IconButton>
+          {!disabled && (
+            <IconButton
+              size='small'
+              aria-label='remove'
+              onClick={handleRemoveExistingFile}
+              sx={{ p: 0.5 }}
+            >
+              <CrossIcon />
+            </IconButton>
+          )}
         </Stack>
 
         {error && (
@@ -153,6 +157,7 @@ function FileUploadSingleEdit({
       size={size}
       sx={sx}
       error={error}
+      disabled={disabled}
       {...rest}
     />
   );

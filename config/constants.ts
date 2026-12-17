@@ -2,6 +2,36 @@ import { getCookie } from '@/lib/functions/storage.lib';
 
 export const maxFileSize = 2000000;
 
+// ─── Brand Colors & Tokens ───────────────────────────────────────────────────
+export const navy = '#14124E';
+export const navyMid = '#1e1a6e';
+export const blue = '#007BFF';
+export const blueLight = '#60aaff';
+export const bluePale = '#E8F3FF';
+export const lavender = '#C3A3FF';
+export const lavenderPale = '#F3EEFF';
+export const offWhite = '#F8F9FE';
+export const textBody = '#3D3B6E';
+export const textMuted = '#8885B0';
+export const border = 'rgba(20,18,78,0.10)';
+export const shadowMd = '0 6px 28px rgba(20,18,78,0.12)';
+export const shadowLg = '0 16px 48px rgba(20,18,78,0.16)';
+
+export const siteUrl = 'https://speakwide.com';
+
+export const sitemapStaticPages = [
+  { url: '/', priority: '1.0', changefreq: 'weekly' },
+  { url: '/about/', priority: '0.8', changefreq: 'monthly' },
+  { url: '/insights/', priority: '0.9', changefreq: 'daily' },
+  { url: '/privacy/', priority: '0.4', changefreq: 'yearly' },
+  { url: '/terms/', priority: '0.4', changefreq: 'yearly' },
+  { url: '/auth/sign-up/', priority: '0.7', changefreq: 'monthly' },
+];
+
+export const supportPhone = '+13053308071';
+export const supportEmail = 'customerservice@speakwide.com';
+export const supportEmailSubject = 'Speakwide Support Request';
+
 export const storageKeys = {
   cookies: {
     jwtToken: process.env.NEXT_APP_TOKEN_NAME as string,
@@ -32,6 +62,13 @@ export const queryKeys = {
   interpreterSessionList: (status: string) => ['interpreter-session-list', status, token],
   clientSessionList: (status: string) => ['user-session-list', status, token],
   interpreterSessionDetail: (id: string) => ['interpreter-session-details', id, token],
+  interpreterPublicProfile: (id: string) => ['interpreter-public-profile', id, token],
+  sessionAdjustment: (id: string) => ['session-adjustment', id, token],
+  pendingAdjustments: ['pending-session-adjustments', token],
+  chatThreads: ['session-chat-threads', token],
+  chatMessages: (sessionId: string) => ['session-chat-messages', sessionId, token],
+  chatState: (sessionId: string) => ['session-chat-state', sessionId, token],
+  chatUnreadCount: ['session-chat-unread-count', token],
   userSessionList: (status: string) => ['user-session-list', status, token],
   userSubscriptionList: ['subscription-user-list', token],
   userPriceList: ['subscription-price-user-list', token],

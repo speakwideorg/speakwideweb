@@ -3,13 +3,15 @@ importScripts('https://www.gstatic.com/firebasejs/10.11.1/firebase-messaging-com
 
 const baseURL = self.location.origin;
 
+const params = new URLSearchParams(self.location.search);
+
 const firebaseConfig = {
-  apiKey: 'AIzaSyCgYgzFi8_JddCkUWsS4KUJp5hUKO3gFKk',
-  authDomain: 'speakwide-b8cde.firebaseapp.com',
-  projectId: 'speakwide-b8cde',
-  storageBucket: 'speakwide-b8cde.firebasestorage.app',
-  messagingSenderId: '725578384157',
-  appId: '1:725578384157:web:72e42627449f3595d217f4',
+  apiKey: params.get('apiKey') || 'AIzaSyCaA1idNl3TuK6UYEbg5ZMDdmtzdkSi6Wo',
+  authDomain: params.get('authDomain') || 'speakwide-23158.firebaseapp.com',
+  projectId: params.get('projectId') || 'speakwide-23158',
+  storageBucket: params.get('storageBucket') || 'speakwide-23158.firebasestorage.app',
+  messagingSenderId: params.get('messagingSenderId') || '465095096232',
+  appId: params.get('appId') || '1:465095096232:web:ae0e3f462df70bb46d0f9d',
 };
 
 const firebase = self.firebase;
@@ -29,10 +31,7 @@ function urlGen({ type, sessionId }) {
 }
 
 messaging.onBackgroundMessage(async payload => {
-  console.warn('📩 Background message received:', payload);
-
   const clientList = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-  console.warn('Clients:', clientList);
 
   // Detect if any window is visible/focused
   let appInForeground = false;
@@ -49,23 +48,28 @@ messaging.onBackgroundMessage(async payload => {
     }
   }
 
+  // Safely extract notification content (supports both data-only & notification payloads + DevTools test push)
+  const data = payload?.data || {};
+  const notification = payload?.notification || {};
+
+  const title = data.title || notification.title || 'New Notification';
+  const body = data.body || notification.body || 'You have a new message';
+  const imageUrl = data.imageUrl || notification.image || undefined;
+  const type = data.type;
+  const sessionId = data.session_id;
+
   if (appInForeground) {
-    console.warn('Skipping background notification because tab is active');
     return;
   }
 
-  // Construct notification details
-  const { title, body, imageUrl, type, session_id: sessionId } = payload.data;
-  const notificationTitle = title || 'New Notification';
   const notificationOptions = {
-    body: body || '',
+    body: body,
     icon: `${baseURL}/assets/images/logoOnly.png`,
-    image: imageUrl || undefined,
+    image: imageUrl,
     data: { url: urlGen({ type, sessionId }) },
   };
 
-  console.warn('Showing background notification:', notificationTitle);
-  self.registration.showNotification(notificationTitle, notificationOptions);
+  self.registration.showNotification(title, notificationOptions);
 });
 
 // Handle notification clicks
@@ -83,4 +87,31 @@ self.addEventListener('notificationclick', event => {
       return clients.openWindow(targetUrl);
     })
   );
+});
+
+// Fallback native push listener for raw WebPush testing
+self.addEventListener('push', event => {
+  let textContent = '';
+  if (event.data) {
+    try {
+      textContent = event.data.text();
+      const json = event.data.json();
+
+      // Skip if FCM compat handler is already handling an FCM formatted payload
+      if (json && (json.fcmOptions || json.notification || json.isFCM || json.data)) {
+        return;
+      }
+    } catch {
+      // Non-JSON payload
+    }
+  }
+
+  const title = 'Test Push Notification';
+  const options = {
+    body: textContent || 'Push notification is working!',
+    icon: `${baseURL}/assets/images/logoOnly.png`,
+    data: { url: baseURL },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
 });

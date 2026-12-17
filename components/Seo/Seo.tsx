@@ -1,6 +1,6 @@
 import { NextSeo, NextSeoProps } from 'next-seo';
 
-interface SeoProps extends NextSeoProps {
+interface ISeoProps extends NextSeoProps {
   title: string;
   canonical: string;
   description: string;
@@ -16,10 +16,10 @@ const Seo = ({
   description,
   url,
   siteName,
-  noindex = true,
+  noindex = false,
   image,
   ...rest
-}: SeoProps) => {
+}: ISeoProps) => {
   return (
     <NextSeo
       title={title}

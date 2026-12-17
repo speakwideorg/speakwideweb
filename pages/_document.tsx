@@ -6,9 +6,9 @@ import {
 import { DocumentContext, DocumentProps, Head, Html, Main, NextScript } from 'next/document';
 import Script from 'next/script';
 
-interface MyDocumentProps extends DocumentProps, DocumentHeadTagsProps {}
+interface IMyDocumentProps extends DocumentProps, DocumentHeadTagsProps {}
 
-export default function MyDocument(props: MyDocumentProps) {
+export default function MyDocument(props: IMyDocumentProps) {
   return (
     <Html lang='en'>
       <Head>
@@ -23,12 +23,19 @@ export default function MyDocument(props: MyDocumentProps) {
       <body>
         <Main />
         <NextScript />
+        {/* Google Maps / Places API */}
+        <Script
+          strategy='beforeInteractive'
+          src={`https://maps.googleapis.com/maps/api/js?key=${
+            process.env.NEXT_PUBLIC_MAP_API_KEY || ''
+          }&libraries=places`}
+        />
         {/* Google Analytics 4 */}
         <Script
-          strategy="afterInteractive"
-          src="https://www.googletagmanager.com/gtag/js?id=G-ZMGPKCG72S"
+          strategy='afterInteractive'
+          src='https://www.googletagmanager.com/gtag/js?id=G-ZMGPKCG72S'
         />
-        <Script strategy="afterInteractive" id="google-analytics">
+        <Script strategy='afterInteractive' id='google-analytics'>
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
@@ -37,7 +44,7 @@ export default function MyDocument(props: MyDocumentProps) {
           `}
         </Script>
         {/* Microsoft Clarity */}
-        <Script strategy="afterInteractive" id="microsoft-clarity">
+        <Script strategy='afterInteractive' id='microsoft-clarity'>
           {`
             (function(c,l,a,r,i,t,y){
               c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};

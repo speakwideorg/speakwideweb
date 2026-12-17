@@ -15,14 +15,15 @@ export interface INotification {
       | 'session_scheduled_user'
       | 'session_updated'
       | 'scheduled_session_updated'
-      | 'subscription_sharing';
+      | 'subscription_sharing'
+      | 'session_chat_message';
     title: string;
     body: string;
   };
   uid: string;
   is_read: boolean;
   read_at: string | null;
-  sent_at: string;
+  sent_at: string | null;
   isDeleted: boolean;
   __v: number;
   createdAt: string;

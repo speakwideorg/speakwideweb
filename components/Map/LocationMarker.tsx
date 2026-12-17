@@ -1,63 +1,69 @@
-import { Marker, useMapsLibrary } from '@vis.gl/react-google-maps';
-import React, { useEffect, useMemo, useState } from 'react';
+import { Marker } from '@vis.gl/react-google-maps';
+import React, { useState } from 'react';
 import { LocationData } from './LocationPicker';
 
 interface LocationMarkerProps {
   position: google.maps.LatLngLiteral;
-  onDragEnd: (event: google.maps.MapMouseEvent) => void;
+  onPositionChange: (newPosition: google.maps.LatLngLiteral) => void;
   reportLocationChange: (
     lat: number,
     lng: number,
     address: string | null,
     type: LocationData['source']
   ) => void;
-  shouldGeocode?: boolean; // NEW: Only geocode when true
 }
 
 const LocationMarker: React.FC<LocationMarkerProps> = ({
   position,
-  onDragEnd,
+  onPositionChange,
   reportLocationChange,
-  shouldGeocode = false, // Default false
 }) => {
-  const geocodingLib = useMapsLibrary('geocoding');
-
-  const geocoder = useMemo(
-    () => (geocodingLib ? new geocodingLib.Geocoder() : null),
-    [geocodingLib]
-  );
-
   const [address, setAddress] = useState('Drag marker to select location');
   const [isDragging, setIsDragging] = useState(false);
 
-  const markerPosition = useMemo(() => position, [position]);
+  const handleDragStart = () => {
+    setIsDragging(true);
+    reportLocationChange(position.lat, position.lng, null, 'drag_start');
+  };
 
-  useEffect(() => {
-    // Only run geocoding if shouldGeocode is true
-    if (!geocoder || !markerPosition || !shouldGeocode) return;
+  const handleDragEnd = (event: google.maps.MapMouseEvent) => {
+    setIsDragging(false);
+    const latLng = event.latLng;
+    if (!latLng) return;
 
-    geocoder.geocode({ location: markerPosition }, (results, status) => {
-      if (status === 'OK' && results && results[0]) {
-        const newAddress = results[0].formatted_address;
+    const lat = latLng.lat();
+    const lng = latLng.lng();
+    const newPosition = { lat, lng };
+    onPositionChange(newPosition);
+
+    fetch(
+      `/api/places/geocode?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(
+        String(lng)
+      )}`
+    )
+      .then(res => {
+        if (!res.ok) throw new Error('Geocoding response not ok');
+        return res.json();
+      })
+      .then(data => {
+        const newAddress = data.formattedAddress || 'Address not found';
         setAddress(newAddress);
-        reportLocationChange(markerPosition.lat, markerPosition.lng, newAddress, 'drag_end');
-      } else {
+        reportLocationChange(lat, lng, newAddress, 'drag_end');
+      })
+      .catch(err => {
+        console.error('Error reverse geocoding:', err);
         const errorMessage = 'Address not found';
         setAddress(errorMessage);
-        reportLocationChange(markerPosition.lat, markerPosition.lng, errorMessage, 'error');
-      }
-    });
-  }, [geocoder, markerPosition.lat, markerPosition.lng, reportLocationChange, shouldGeocode]);
+        reportLocationChange(lat, lng, errorMessage, 'error');
+      });
+  };
 
   return (
     <Marker
-      position={markerPosition}
+      position={position}
       draggable
-      onDragStart={() => setIsDragging(true)}
-      onDragEnd={e => {
-        setIsDragging(false);
-        onDragEnd(e);
-      }}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
       title={address}
       animation={isDragging ? undefined : google.maps.Animation.DROP}
     />

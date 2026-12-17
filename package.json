@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:captcha:browser": "node tests/registration-captcha.browser.cjs",
+    "test:captcha": "node --test tests/*.test.cjs",
     "dev": "next dev  -p 14384",
+    "prebuild": "yarn prettier:fix && yarn lint:fix",
     "build": "wts build next",
     "start": "next start -p 14384",
     "lint": "wts lint",
@@ -40,7 +43,9 @@
     "dayjs": "^1.11.13",
     "eventemitter3": "^5.0.1",
     "firebase": "^12.4.0",
+    "gray-matter": "^4.0.3",
     "lottie-react": "^2.4.0",
+    "marked": "^18.0.0",
     "next": "^15.0.1",
     "next-progress": "^2.3.1",
     "next-pwa": "5.6.0",
@@ -63,6 +68,7 @@
   },
   "devDependencies": {
     "@locator/runtime": "^0.5.0-alpha.0",
+    "@types/marked": "^6.0.0",
     "@types/minimatch": "^6.0.0",
     "@types/node": "^22.8.1",
     "@types/opentok": "^2.14.4",

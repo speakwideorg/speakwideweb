@@ -1,25 +1,30 @@
 import InterpreterSessionHistoryMain from '@/components/DashboardOther/InterpreterAllComponents/InterpreterSessionHistoryMain';
-import InterpreterSessionTabsWrapper from '@/components/DashboardOther/InterpreterAllComponents/InterpreterSessionTabsWrapper1';
+import CompletedTab from '@/components/layouts/session/interpreter/CompletedTab';
+import RequestsTab from '@/components/layouts/session/interpreter/RequestsTab';
+import ScheduledTab from '@/components/layouts/session/interpreter/ScheduledTab';
+import SessionDetails from '@/components/layouts/session/interpreter/SessionDetails';
 import DashboardWrapper from '@/layout/DashboardWrapper/DashboardWrapper';
 
 const SessionHistory = () => {
   const tabsItem = [
     {
-      label: 'Active Sessions',
-      content: <InterpreterSessionTabsWrapper tabType='Active' />,
+      label: 'Requested Sessions',
+      content: <RequestsTab />,
     },
     {
-      label: 'Declined Sessions',
-      content: <InterpreterSessionTabsWrapper tabType='Declined' />,
+      label: 'Scheduled Sessions',
+      content: <ScheduledTab />,
     },
     {
       label: 'Completed Sessions',
-      content: <InterpreterSessionTabsWrapper tabType='Completed' />,
+      content: <CompletedTab />,
     },
   ];
+
   return (
     <DashboardWrapper isInterpreterType>
       <InterpreterSessionHistoryMain tabs={tabsItem} />
+      <SessionDetails />
     </DashboardWrapper>
   );
 };

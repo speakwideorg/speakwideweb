@@ -17,7 +17,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface ChatInputProps {
   currentMessage: string;
@@ -40,7 +40,15 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const isXSmall = useMediaQuery(theme.breakpoints.down(480));
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      textInputRef.current?.focus();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -265,6 +273,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
             {/* Message Input */}
             <TextField
+              inputRef={textInputRef}
+              autoFocus
               fullWidth
               variant='outlined'
               placeholder={selectedFile ? 'Add message...' : 'Type message...'}
@@ -327,6 +337,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
             {/* Message Input */}
             <TextField
+              inputRef={textInputRef}
+              autoFocus
               fullWidth
               variant='outlined'
               placeholder={selectedFile ? 'Add a message (optional)' : `Type a message...`}

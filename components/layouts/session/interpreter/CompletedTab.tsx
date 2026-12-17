@@ -105,7 +105,7 @@ const CompletedTab = () => {
     <>
       <TabsWrapperPaper>
         <TableContainer
-          id='scrollableDiv'
+          id='scrollableDivCompleted'
           sx={{
             maxHeight: '600px',
             overflow: 'auto',
@@ -130,7 +130,7 @@ const CompletedTab = () => {
                 </Box>
               ) : null
             }
-            scrollableTarget='scrollableDiv'
+            scrollableTarget='scrollableDivCompleted'
           >
             <Table>
               <TableHead>

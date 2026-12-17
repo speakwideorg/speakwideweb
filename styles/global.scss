@@ -322,3 +322,13 @@ body {
     }
   }
 }
+
+/* Google Places Autocomplete Dropdown */
+.pac-container {
+  z-index: 99999 !important;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  margin-top: 4px;
+  border: 1px solid #e0e0e0;
+  font-family: inherit;
+}

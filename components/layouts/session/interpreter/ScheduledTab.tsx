@@ -83,7 +83,7 @@ const ScheduledTab = () => {
   return (
     <TabsWrapperPaper>
       <TableContainer
-        id='scrollableDiv'
+        id='scrollableDivScheduled'
         sx={{
           maxHeight: 'calc(100vh - 350px)',
           overflow: 'auto',
@@ -108,7 +108,7 @@ const ScheduledTab = () => {
               </Box>
             ) : null
           }
-          scrollableTarget='scrollableDiv'
+          scrollableTarget='scrollableDivScheduled'
         >
           <Table>
             <TableHead>

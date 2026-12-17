@@ -30,7 +30,7 @@ export default function OtpForgotPass({ forgotData }: IProps) {
     onSuccess: data => {
       removerFromSessionStorage(storageKeys.sessionStorage.forgotOtp);
       toast.success('OTP verification successful');
-      dispatch(setForgotPassToken(data.data.resetToken));
+      dispatch(setForgotPassToken({ token: data.data.resetToken, role: forgotData.role }));
       router.push('/auth/new-password');
     },
   });

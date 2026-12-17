@@ -4,6 +4,7 @@ import path from 'path';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   trailingSlash: true,
+  skipTrailingSlashRedirect: true,
   sassOptions: {
     includePaths: [path.join(__dirname, 'styles')],
   },
@@ -16,7 +17,7 @@ const nextConfig: NextConfig = {
   },
   compress: true,
   devIndicators: {
-    buildActivityPosition: 'bottom-right',
+    position: 'bottom-right',
   },
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
@@ -32,33 +33,35 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_MAP_API_KEY: process.env.NEXT_PUBLIC_MAP_API_KEY,
   },
 
-  async headers() {
-    const headers: { source: string; headers: { key: string; value: string }[] }[] = [];
+  async redirects() {
+    return [];
+  },
 
-    if (process.env.NEXT_APP_ENV === 'development') {
-      headers.push({
-        source: '/(.*)', // apply to all routes
+  async headers() {
+    const cspHeader = `
+      default-src 'self' https: http: wss: ws: wss://admin.speakwide.com data: blob: 'unsafe-inline' 'unsafe-eval';
+      script-src 'self' https: http: 'unsafe-inline' 'unsafe-eval' data: blob:;
+      style-src 'self' https: http: 'unsafe-inline' data: blob:;
+      img-src 'self' https: http: data: blob:;
+      font-src 'self' https: http: data: blob:;
+      connect-src 'self' https: http: wss: ws: wss://admin.speakwide.com wss://*.speakwide.com data: blob:;
+      media-src 'self' https: http: data: blob:;
+      frame-src 'self' https: http: data: blob:;
+    `
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    return [
+      {
+        source: '/(.*)',
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: `
-            default-src * 'unsafe-inline' 'unsafe-eval' data: blob:;
-            script-src * 'unsafe-inline' 'unsafe-eval' data: blob:;
-            style-src * 'unsafe-inline' data: blob:;
-            img-src * data: blob:;
-            font-src * data: blob:;
-            connect-src * data: blob:;
-            media-src * data: blob:;
-            frame-src * data: blob:;
-            `
-              .replace(/\s{2,}/g, ' ')
-              .trim(),
+            value: cspHeader,
           },
         ],
-      });
-    }
-
-    return headers;
+      },
+    ];
   },
 };
 

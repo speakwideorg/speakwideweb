@@ -1,5 +1,5 @@
 import { createPaymentIntentApi, createSetupIntentUserApi } from '@/api/functions/pyment';
-import { subscriptionListUserApi } from '@/api/functions/subscription';
+import { subscribeFreePlanUserApi, subscriptionListUserApi } from '@/api/functions/subscription';
 import { queryKeys } from '@/config/constants';
 import { useUserData } from '@/hooks/react-query/useVisitor';
 import assest from '@/json/assest';
@@ -46,6 +46,19 @@ export default function PaymentMethodUser() {
     mutationFn: createPaymentIntentApi,
   });
 
+  const subscribeFreePlanMutation = useMutation({
+    mutationFn: subscribeFreePlanUserApi,
+    onSuccess: data => {
+      toast.success(data.message || 'Free plan activated successfully!');
+      router.push(`/user/payment/payment-confirmation?subscriptionId=${data.data.subscriptionId}`);
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'Failed to activate free plan');
+    },
+  });
+
+  const isFreePlan = selectedPlan?.price === 0;
+
   const paymentClientSecret = createPaymentIntentMutation.data?.data?.client_secret;
   const subscriptionId = createPaymentIntentMutation.data?.data?.subscriptionId;
 
@@ -90,123 +103,188 @@ export default function PaymentMethodUser() {
             Back To Pricing
           </Box>
           <Box className='wrapper_infoPayment'>
-            <Grid2 container spacing={{ lg: 4.5, md: 3, xs: 2.5 }}>
-              <Grid2 size={{ lg: 7.5, md: 6.5, xs: 12 }}>
-                <Box className='innerPaymentWrap'>
-                  <Typography variant='h1'>
-                    <Typography variant='caption'>Please</Typography> Select Your Preferred Payment
-                    Method
-                  </Typography>
-
-                  {paymentClientSecret ? (
-                    <Elements stripe={stripePromise}>
-                      <PaymentProcessor
-                        clientSecret={paymentClientSecret}
-                        paymentMethodId={paymentMethodId}
-                        amount={selectedPlan?.price}
-                        currency='USD'
-                        onSuccess={() =>
-                          router.push(
-                            `/user/payment/payment-confirmation?subscriptionId=${subscriptionId}`
-                          )
-                        }
-                        onError={error => {
-                          console.error('Payment failed:', error);
+            {isFreePlan ? (
+              <Grid2 container justifyContent='center'>
+                <Grid2 size={{ xs: 12, lg: 8, md: 10 }}>
+                  <Box className='rightPartWrap' sx={{ width: '100%' }}>
+                    <Box className='planSummeryInfo'>
+                      <Typography variant='h2'>Plan Summary</Typography>
+                      <Box className='wrapPlanInfo'>
+                        <Typography variant='body1' className='titleTxtBld'>
+                          Plan Amount
+                        </Typography>
+                        <List disablePadding>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Amount</Typography>
+                            <Typography variant='caption'>Free ($0)</Typography>
+                          </ListItem>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Subscription Plan</Typography>
+                            <Typography variant='caption'>{selectedPlan?.title}</Typography>
+                          </ListItem>
+                        </List>
+                      </Box>
+                      <Box className='wrapPlanInfo noBorder'>
+                        <Typography variant='body1' className='titleTxtBld'>
+                          Account Summary
+                        </Typography>
+                        <List disablePadding>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Full Name</Typography>
+                            <Typography variant='caption'>{userData?.full_name}</Typography>
+                          </ListItem>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Email Address</Typography>
+                            <Typography variant='caption'>{userData?.email}</Typography>
+                          </ListItem>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Phone Number</Typography>
+                            <Typography variant='caption'>{userData?.phone}</Typography>
+                          </ListItem>
+                        </List>
+                      </Box>
+                    </Box>
+                    <Box className='btnWrapper' sx={{ mt: 3 }}>
+                      <ButtonCommon
+                        type='button'
+                        variant='contained'
+                        color='primary'
+                        fullWidth
+                        isLoading={subscribeFreePlanMutation.isPending}
+                        onClick={() => {
+                          if (selectedPlan?._id) {
+                            subscribeFreePlanMutation.mutate({ planId: selectedPlan._id });
+                          }
                         }}
-                      />
-                    </Elements>
-                  ) : (
-                    <Box className='wrapper_innerPaymenTBox'>
-                      {clientSecretSetup ? (
-                        <Elements
-                          options={{ clientSecret: clientSecretSetup }}
-                          stripe={stripePromise}
-                        >
-                          <StripeSection
-                            cardAddSuccess={() => {
-                              queryClient.invalidateQueries({
-                                queryKey: queryKeys.createSetupIntent,
-                              });
-                            }}
-                            getPaymentMethodId={id => {
-                              setPaymentMethodId(id);
-                            }}
-                          />
-                        </Elements>
-                      ) : (
-                        <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-                          <CircularProgress />
-                        </Box>
-                      )}
-                    </Box>
-                  )}
-                </Box>
-              </Grid2>
-              <Grid2 size={{ lg: 4.5, md: 5.5, xs: 12 }}>
-                <Box className='rightPartWrap'>
-                  <Box className='planSummeryInfo'>
-                    <Typography variant='h2'>Plan Summary</Typography>
-                    <Box className='wrapPlanInfo'>
-                      <Typography variant='body1' className='titleTxtBld'>
-                        Plan Amount
-                      </Typography>
-                      <List disablePadding>
-                        <ListItem disablePadding>
-                          <Typography variant='body1'>Amount</Typography>
-                          <Typography variant='caption'>${selectedPlan?.price}</Typography>
-                        </ListItem>
-                        <ListItem disablePadding>
-                          <Typography variant='body1'>Subscription Plan</Typography>
-                          <Typography variant='caption'>{selectedPlan?.title}</Typography>
-                        </ListItem>
-                      </List>
-                    </Box>
-                    <Box className='wrapPlanInfo noBorder'>
-                      <Typography variant='body1' className='titleTxtBld'>
-                        Account Summary
-                      </Typography>
-                      <List disablePadding>
-                        <ListItem disablePadding>
-                          <Typography variant='body1'>Full Name</Typography>
-                          <Typography variant='caption'>{userData?.full_name}</Typography>
-                        </ListItem>
-                        <ListItem disablePadding>
-                          <Typography variant='body1'>Email Address</Typography>
-                          <Typography variant='caption'>{userData?.email}</Typography>
-                        </ListItem>
-                        <ListItem disablePadding>
-                          <Typography variant='body1'>Phone Number</Typography>
-                          <Typography variant='caption'>{userData?.phone}</Typography>
-                        </ListItem>
-                      </List>
+                      >
+                        Activate Free Plan
+                      </ButtonCommon>
                     </Box>
                   </Box>
-                  {!paymentClientSecret && (
-                    <Box className='btnWrapper'>
-                      {selectedPlan?.stripePriceId && paymentMethodId && (
-                        <ButtonCommon
-                          type='button'
-                          variant='contained'
-                          color='primary'
-                          fullWidth
-                          isLoading={createPaymentIntentMutation.isPending}
-                          onClick={() => {
-                            createPaymentIntentMutation.mutate({
-                              priceId: selectedPlan?.stripePriceId,
-                              paymentMethodId: paymentMethodId,
-                            });
-
-                            // router.push('/user/onboard/payment-confirmation');
-                          }}
-                        >
-                          Proceed
-                        </ButtonCommon>
-                      )}
-                    </Box>
-                  )}
-                </Box>
+                </Grid2>
               </Grid2>
-            </Grid2>
+            ) : (
+              <Grid2 container spacing={{ lg: 4.5, md: 3, xs: 2.5 }}>
+                <Grid2 size={{ lg: 7.5, md: 6.5, xs: 12 }}>
+                  <Box className='innerPaymentWrap'>
+                    <Typography variant='h1'>
+                      <Typography variant='caption'>Please</Typography> Select Your Preferred
+                      Payment Method
+                    </Typography>
+
+                    {paymentClientSecret ? (
+                      <Elements stripe={stripePromise}>
+                        <PaymentProcessor
+                          clientSecret={paymentClientSecret}
+                          paymentMethodId={paymentMethodId}
+                          amount={selectedPlan?.price}
+                          onSuccess={() =>
+                            router.push(
+                              `/user/payment/payment-confirmation?subscriptionId=${subscriptionId}`
+                            )
+                          }
+                          onError={error => {
+                            console.error('Payment failed:', error);
+                          }}
+                        />
+                      </Elements>
+                    ) : (
+                      <Box className='wrapper_innerPaymenTBox'>
+                        {clientSecretSetup ? (
+                          <Elements
+                            options={{ clientSecret: clientSecretSetup }}
+                            stripe={stripePromise}
+                          >
+                            <StripeSection
+                              cardAddSuccess={() => {
+                                queryClient.invalidateQueries({
+                                  queryKey: queryKeys.createSetupIntent,
+                                });
+                              }}
+                              getPaymentMethodId={id => {
+                                setPaymentMethodId(id);
+                              }}
+                            />
+                          </Elements>
+                        ) : (
+                          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                            <CircularProgress />
+                          </Box>
+                        )}
+                      </Box>
+                    )}
+                  </Box>
+                </Grid2>
+                <Grid2 size={{ lg: 4.5, md: 5.5, xs: 12 }}>
+                  <Box className='rightPartWrap'>
+                    <Box className='planSummeryInfo'>
+                      <Typography variant='h2'>Plan Summary</Typography>
+                      <Box className='wrapPlanInfo'>
+                        <Typography variant='body1' className='titleTxtBld'>
+                          Plan Amount
+                        </Typography>
+                        <List disablePadding>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Amount</Typography>
+                            <Typography variant='caption'>
+                              {selectedPlan
+                                ? `$${selectedPlan.price}${
+                                    selectedPlan.type === 'monthly' ? '/month' : '/yearly'
+                                  }`
+                                : ''}
+                            </Typography>
+                          </ListItem>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Subscription Plan</Typography>
+                            <Typography variant='caption'>{selectedPlan?.title}</Typography>
+                          </ListItem>
+                        </List>
+                      </Box>
+                      <Box className='wrapPlanInfo noBorder'>
+                        <Typography variant='body1' className='titleTxtBld'>
+                          Account Summary
+                        </Typography>
+                        <List disablePadding>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Full Name</Typography>
+                            <Typography variant='caption'>{userData?.full_name}</Typography>
+                          </ListItem>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Email Address</Typography>
+                            <Typography variant='caption'>{userData?.email}</Typography>
+                          </ListItem>
+                          <ListItem disablePadding>
+                            <Typography variant='body1'>Phone Number</Typography>
+                            <Typography variant='caption'>{userData?.phone}</Typography>
+                          </ListItem>
+                        </List>
+                      </Box>
+                    </Box>
+                    {!paymentClientSecret && (
+                      <Box className='btnWrapper'>
+                        {selectedPlan?.stripePriceId && paymentMethodId ? (
+                          <ButtonCommon
+                            type='button'
+                            variant='contained'
+                            color='primary'
+                            fullWidth
+                            isLoading={createPaymentIntentMutation.isPending}
+                            onClick={() => {
+                              createPaymentIntentMutation.mutate({
+                                priceId: selectedPlan?.stripePriceId,
+                                paymentMethodId: paymentMethodId,
+                              });
+                            }}
+                          >
+                            Proceed
+                          </ButtonCommon>
+                        ) : null}
+                      </Box>
+                    )}
+                  </Box>
+                </Grid2>
+              </Grid2>
+            )}
           </Box>
         </Container>
       </Box>

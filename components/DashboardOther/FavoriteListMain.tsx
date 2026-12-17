@@ -68,7 +68,6 @@ const FavoriteListMain = () => {
                 <TableRow>
                   <TableCell>Image</TableCell>
                   <TableCell>Interpreter Name</TableCell>
-                  <TableCell>Email</TableCell>
                   <TableCell>Actions</TableCell>
                 </TableRow>
               </TableHead>
@@ -76,7 +75,7 @@ const FavoriteListMain = () => {
               <TableBody>
                 {isLoading && (
                   <TableRow>
-                    <TableCell colSpan={4} align='center' sx={{ py: 4 }}>
+                    <TableCell colSpan={3} align='center' sx={{ py: 4 }}>
                       <CircularProgress />
                     </TableCell>
                   </TableRow>
@@ -84,7 +83,7 @@ const FavoriteListMain = () => {
 
                 {!isLoading && isError && (
                   <TableRow>
-                    <TableCell colSpan={4} align='center' sx={{ py: 4 }}>
+                    <TableCell colSpan={3} align='center' sx={{ py: 4 }}>
                       <Typography>Failed to load favorites.</Typography>
                     </TableCell>
                   </TableRow>
@@ -92,7 +91,7 @@ const FavoriteListMain = () => {
 
                 {!isLoading && !isError && interpreterData.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={4} align='center' sx={{ py: 4 }}>
+                    <TableCell colSpan={3} align='center' sx={{ py: 4 }}>
                       <Typography>No favorites found.</Typography>
                     </TableCell>
                   </TableRow>
@@ -101,7 +100,7 @@ const FavoriteListMain = () => {
                 {!isLoading &&
                   !isError &&
                   interpreterData.map(item => (
-                    <TableRow key={item._id || item.interpreter_email}>
+                    <TableRow key={item._id || item.interpreter_id}>
                       <TableCell>
                         <Avatar
                           src={
@@ -113,9 +112,6 @@ const FavoriteListMain = () => {
                       </TableCell>
                       <TableCell>
                         <Typography>{item.interpreter_name}</Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Typography>{item.interpreter_email}</Typography>
                       </TableCell>
                       <TableCell>
                         <IconButton

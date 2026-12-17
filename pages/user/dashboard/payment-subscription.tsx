@@ -27,6 +27,12 @@ export default function Paymentandsubscription() {
   const router = useRouter();
 
   useEffect(() => {
+    if (userData?.isEnterpriseUser) {
+      router.replace('/user/dashboard/request-session');
+    }
+  }, [userData?.isEnterpriseUser, router]);
+
+  useEffect(() => {
     if (router.query.section === 'invitation' && invitationSectionRef.current) {
       setTimeout(() => {
         invitationSectionRef.current?.scrollIntoView({
@@ -58,6 +64,10 @@ export default function Paymentandsubscription() {
 
   // console.log(isInviteAvailable, '***');
   // const cancelConfirmCloseHandler = () => setCancelConfirm(false);
+
+  if (userData?.isEnterpriseUser) {
+    return null;
+  }
 
   return (
     <DashboardWrapper pageTitle='Subscription & Transaction Details'>
@@ -99,7 +109,10 @@ export default function Paymentandsubscription() {
                 <SubscriptionCard data={invitationQuery.data?.data} />
               ) : (
                 <InvitationForm
-                  slotNumber={userData?.subscriptionDetails?.planDetails.no_of_users || 0}
+                  slotNumber={Math.max(
+                    (userData?.subscriptionDetails?.planDetails?.no_of_users || 1) - 1,
+                    0
+                  )}
                 />
               )}
             </Paper>

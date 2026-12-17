@@ -78,6 +78,19 @@ export const globalCatchError = (error: AxiosError<BaseApiResponse>) => {
     return;
   }
 
+  if (error.response?.status === 401) {
+    const isAuthRoute =
+      typeof window !== 'undefined' && window.location.pathname.startsWith('/auth');
+    const hadTokenHeader = Boolean(error.config?.headers?.['x-access-token']);
+
+    if (hadTokenHeader || !isAuthRoute) {
+      if (typeof window !== 'undefined' && window.location.pathname !== '/logout') {
+        window.location.href = '/logout';
+      }
+      return;
+    }
+  }
+
   if (error.response?.data?.message) {
     message = error.response?.data.message;
   }
@@ -117,28 +130,37 @@ export const onlyNumberFractionInput = (event: React.KeyboardEvent<HTMLInputElem
 
 export async function downloadFile(url: string, filename?: string) {
   try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Failed to fetch file');
-    if (!response.url.includes('/uploads')) {
-      toast.error('Cannot download file.');
-      return;
-    }
+    const cleanFilename = filename || url.split('/').pop() || 'download';
+    const downloadApiUrl = `/api/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(cleanFilename)}`;
+
+    const response = await fetch(downloadApiUrl);
+    if (!response.ok) throw new Error('API download failed');
 
     const blob = await response.blob();
     const blobUrl = window.URL.createObjectURL(blob);
 
     const a = document.createElement('a');
     a.href = blobUrl;
-    a.download = filename || url.split('/').pop() || 'download';
-
+    a.download = cleanFilename;
     document.body.appendChild(a);
     a.click();
     a.remove();
 
-    // Clean up
     window.URL.revokeObjectURL(blobUrl);
   } catch (error) {
-    console.error('Download failed:', error);
+    console.error('API blob download failed, trying direct API attachment link:', error);
+    try {
+      const cleanFilename = filename || url.split('/').pop() || 'download';
+      const a = document.createElement('a');
+      a.href = `/api/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(cleanFilename)}`;
+      a.download = cleanFilename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (fallbackError) {
+      console.error('Download error:', fallbackError);
+      toast.error('Could not download file.');
+    }
   }
 }
 
@@ -275,3 +297,32 @@ export function getJoinStatus({ startDateTime, endDateTime }: ISessionTime): IJo
     joinAvailableAt: formattedJoinTime,
   };
 }
+
+export const onlyDigits = (input?: string): string => {
+  return input ? input.replace(/\D/g, '') : '';
+};
+
+/**
+ * Mask a full SSN for display, showing only the last 4 digits: •••-••-1234
+ *
+ * Interpreters stay permanently signed in so they can receive session-request
+ * notifications, which means anyone who picks up an unlocked device can read
+ * whatever the profile screen shows. Never render a full SSN — the last 4 is
+ * enough for an interpreter to confirm which number is on file.
+ */
+export const maskSSN = (input?: string): string => {
+  const digits = onlyDigits(input);
+  if (!digits) return 'N/A';
+  if (digits.length < 4) return 'XXX-XX-XXX';
+  return `XXX-XX-${digits.slice(-4)}`;
+};
+
+/**
+ * Mask an EIN for display, showing only the last 4 digits: ••-•••1234
+ */
+export const maskEIN = (input?: string): string => {
+  const digits = onlyDigits(input);
+  if (!digits) return 'N/A';
+  if (digits.length < 4) return 'XX-XXXXXXX';
+  return `XX-XXX-${digits.slice(-4)}`;
+};

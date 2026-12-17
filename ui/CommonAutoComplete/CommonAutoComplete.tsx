@@ -21,6 +21,7 @@ interface ICommonAutocompleteProps {
   options: IOptionType[];
   onSelect?: (data: IOptionType | null) => void;
   value?: IOptionType | null;
+  disabled?: boolean;
 }
 
 const CommonAutocompleteWrap = styled(Box)`
@@ -135,7 +136,13 @@ const CustomPaper = React.forwardRef<
   );
 });
 
-const CommonAutocomplete = ({ label, options, onSelect, value }: ICommonAutocompleteProps) => {
+const CommonAutocomplete = ({
+  label,
+  options,
+  onSelect,
+  value,
+  disabled = false,
+}: ICommonAutocompleteProps) => {
   const [searchText, setSearchText] = useState('');
   const [selectedValue, setSelectedValue] = useState<IOptionType | null>(null);
   const [open, setOpen] = useState(false);
@@ -162,7 +169,7 @@ const CommonAutocomplete = ({ label, options, onSelect, value }: ICommonAutocomp
     } else {
       setSelectedValue(null);
     }
-  }, [value]);
+  }, [value?.value, value?.label]);
 
   const filteredOptions = options.filter(item =>
     item.label.toLowerCase().includes(searchText.toLowerCase())
@@ -171,8 +178,12 @@ const CommonAutocomplete = ({ label, options, onSelect, value }: ICommonAutocomp
   return (
     <CommonAutocompleteWrap className='commonAutocomplete'>
       <Autocomplete<IOptionType>
-        open={open}
-        onOpen={() => setOpen(true)}
+        disabled={disabled}
+        open={disabled ? false : open}
+        openOnFocus={!disabled}
+        onOpen={() => {
+          if (!disabled) setOpen(true);
+        }}
         onClose={(_, reason) => {
           if (reason === 'blur') {
             // ignore blur from clicking inside the custom search
@@ -181,9 +192,20 @@ const CommonAutocomplete = ({ label, options, onSelect, value }: ICommonAutocomp
           setOpen(false);
         }}
         value={selectedValue}
+        onInputChange={(_, newInputValue, reason) => {
+          if (disabled) return;
+          if (reason === 'input') {
+            setSearchText(newInputValue);
+            if (!open) setOpen(true);
+          } else if (reason === 'clear') {
+            setSearchText('');
+          }
+        }}
         disablePortal
         onChange={(_, newValue) => {
+          if (disabled) return;
           setSelectedValue(newValue);
+          setSearchText('');
           setOpen(false);
           onSelect?.(newValue);
         }}
@@ -204,6 +226,10 @@ const CommonAutocomplete = ({ label, options, onSelect, value }: ICommonAutocomp
             {...params}
             placeholder={label}
             variant='standard'
+            disabled={disabled}
+            onClick={() => {
+              if (!disabled) setOpen(true);
+            }}
             InputProps={{
               ...params.InputProps,
               disableUnderline: true,

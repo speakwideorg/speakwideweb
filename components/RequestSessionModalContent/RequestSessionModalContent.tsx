@@ -1,6 +1,7 @@
 import { areaOfInterestApi, langListApi, sessionPricingApi } from '@/api/functions/cms.api';
-import { requestSessionApi } from '@/api/functions/session.api';
+import { requestSessionApi, requestSsoSessionApi } from '@/api/functions/session.api';
 import { queryKeys } from '@/config/constants';
+import { useUserData } from '@/hooks/react-query/useVisitor';
 import { RequestSessionModalContentWrap } from '@/styles/StyledComponents/RequestSessionModalContentWrap';
 import CommonAutocomplete from '@/ui/CommonAutoComplete/CommonAutoComplete';
 import InputFieldCommon from '@/ui/CommonInput/CommonInput';
@@ -9,10 +10,13 @@ import CheckBoxEmptyIcon from '@/ui/Icons/CheckBoxEmptyIcon';
 import CheckedIconCheckBox from '@/ui/Icons/CheckedIconCheckBox';
 import DirectionIcon from '@/ui/Icons/DirectionIcon';
 import InfoIcon from '@/ui/Icons/InfoIcon';
+import WarningIcon from '@/ui/Icons/WarningIcon';
+import MuiModalWrapper from '@/ui/Modal/MuiModalWrapper';
 import { showWarnToast } from '@/ui/Toast/ToastUtils';
 import { yupResolver } from '@hookform/resolvers/yup';
 import {
   Box,
+  Button,
   Checkbox,
   CircularProgress,
   FormControlLabel,
@@ -26,7 +30,8 @@ import { DatePicker, LocalizationProvider, TimePicker } from '@mui/x-date-picker
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect, useMemo, useState } from 'react';
+import { Controller, FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import * as yup from 'yup';
 import { InferType } from 'yup';
@@ -41,16 +46,26 @@ interface IRequestSessionModalContentProps {
     lang2: { value: string; label: string };
   };
   paymentMethodId?: string;
+  paymentMethodType?: 'card' | 'bank';
+  isEnterpriseUser?: boolean;
+  isInvoicedUser?: boolean;
+  savedFormData?: FieldValues;
+  onFormChange?: (data: FieldValues) => void;
+  onRequestSuccess?: () => void;
   getPaymentData?: ({
     clientSecret,
     paymentIntentId,
     amount,
     platform_fee_amount,
+    price,
+    before_price,
   }: {
     clientSecret: string;
     paymentIntentId: string;
     amount: number;
-    platform_fee_amount: string;
+    platform_fee_amount: number;
+    price?: number;
+    before_price?: number;
   }) => void;
 }
 
@@ -63,111 +78,168 @@ const validationSchema = yup.object({
       value: yup.string().required(),
       label: yup.string().required(),
     })
-    .required('Please select the first language'),
+    .required('Please select first language'),
   lang2: yup
     .object({
       value: yup.string().required(),
       label: yup.string().required(),
     })
-    .required('Please select the second language'),
+    .required('Please select second language'),
   interpreterType: yup.string().required('Please select interpreter type'),
   sessionType: yup.string().required('Please select session type'),
   sessionFormat: yup.string().required('Please select session format'),
-  sessionLocation: yup.string().when('sessionFormat', {
-    is: (val: string) => {
-      const selectedSession = pricingPlanList.find(item => item.value === val);
-      const isOnsite = selectedSession?.label?.toLowerCase()?.includes('site');
-      return isOnsite;
-    },
-    then: schema => schema.required('Please enter session location'),
-    otherwise: schema => schema.notRequired(),
-  }),
+  sessionLocation: yup
+    .string()
+    .default('')
+    .when('sessionFormat', {
+      is: (val: string) => {
+        const selectedSession = pricingPlanList.find(item => item.value === val);
+        const isOnsite = selectedSession?.label?.toLowerCase()?.includes('site');
+        return isOnsite;
+      },
+      then: schema => schema.required('Please select a location'),
+      otherwise: schema => schema.notRequired(),
+    }),
   sessionDate: yup
     .date()
     .nullable()
-    .required('Please select session date')
-    .typeError('Please select a valid date'),
+    .test('is-date-req', 'Please select session date', function (value) {
+      const { isEnterprise } = this.options.context || {};
+      if (isEnterprise) return true;
+      return Boolean(value);
+    }),
   startTime: yup
     .date()
     .nullable()
-    .required('Please select start time')
-    .typeError('Please select a valid start time'),
-  endTime: yup
-    .date()
-    .nullable()
-    .required('Please select end time')
-    .typeError('Please select a valid end time')
-    .test('is-after-start', 'End time must be after start time', function (value) {
-      const { startTime } = this.parent;
-      if (!value || !startTime) return true;
-      return dayjs(value).isAfter(dayjs(startTime));
+    .test('is-start-req', 'Please select start time', function (value) {
+      const { isEnterprise } = this.options.context || {};
+      if (isEnterprise) return true;
+      return Boolean(value);
     }),
-  preferredGender: yup.string().optional(),
-  sessionDetails: yup.string().required('Please provide session details'),
-  documentTranslation: yup.boolean().optional(),
-  uploadedFiles: yup
-    .array()
-    .of(yup.mixed<File>())
-    .optional()
-    .when('documentTranslation', {
-      is: true,
-      then: schema => schema.min(1, 'Please upload at least one document'),
+  endTime: yup.date().nullable().optional(),
+  preferredGender: yup.string().required('Please select preferred gender'),
+  sessionDetails: yup
+    .string()
+    .test('is-details-required', 'Please enter session details', function (value) {
+      const { isEnterprise } = this.options.context || {};
+      if (isEnterprise) return true;
+      return Boolean(value && value.trim().length > 0);
     }),
+  documentTranslation: yup.boolean().default(false),
+  uploadedFiles: yup.array().of(yup.mixed<File>()).notRequired(),
   acceptTerms: yup
     .boolean()
-    .oneOf([true], 'You must accept the cancellation policy and terms of use')
-    .required('You must accept the terms'),
+    .test('is-terms-required', 'You must accept the terms of use', function (value) {
+      const { isEnterprise } = this.options.context || {};
+      if (isEnterprise) return true;
+      return value === true;
+    }),
 });
 
 type TFormValues = InferType<typeof validationSchema>;
 
 const RequestSessionModalContent = ({
-  // handleClose,
-
+  handleClose,
+  BottomButtonText: _BottomButtonText,
   selectedLang,
   paymentMethodId,
+  paymentMethodType,
+  isEnterpriseUser = false,
+  isInvoicedUser = false,
+  savedFormData,
+  onFormChange,
+  onRequestSuccess,
   getPaymentData,
 }: IRequestSessionModalContentProps) => {
+  const { userData } = useUserData();
+  const isInvoiced = isInvoicedUser || userData?.billingMode === 'invoiced';
+  const isEnterprise =
+    isEnterpriseUser ||
+    Boolean(userData?.isEnterpriseUser) ||
+    Boolean(userData?.organization?._id) ||
+    (typeof window !== 'undefined' && Boolean(localStorage.getItem('SpeakWide-enterprise-user')));
+  const isBypassedPayment = isEnterprise || isInvoiced;
+
+  const orgIndustry = userData?.organization?.industry?.toLowerCase() || '';
+
+  const [bankWarningModalOpen, setBankWarningModalOpen] = useState(false);
+
   const requestSessionMutation = useMutation({
-    mutationFn: requestSessionApi,
+    mutationFn: (body: FormData) =>
+      isBypassedPayment ? requestSsoSessionApi(body) : requestSessionApi(body),
     onSuccess: data => {
-      getPaymentData?.({
-        paymentIntentId: data.data.paymentIntentId,
-        amount: data.data.amount,
-        clientSecret: data.data.clientSecret,
-        platform_fee_amount: data.data.platform_fee_amount,
-      });
-      toast.success('Sesstion request submitted successfully');
-      // handleClose();
+      const secret = data.data?.clientSecret;
+      if (!isBypassedPayment && secret) {
+        getPaymentData?.({
+          paymentIntentId: data.data.paymentIntentId ?? '',
+          amount: data.data.amount ?? 0,
+          clientSecret: secret,
+          platform_fee_amount: Number(data.data.platform_fee_amount ?? 0),
+          price: data.data.sessionDetails?.price,
+          before_price: data.data.before_price,
+        });
+        toast.success('Session request submitted successfully');
+        return;
+      }
+
+      toast.success('Session request submitted successfully');
+      onRequestSuccess?.();
+      handleClose();
     },
   });
 
   const {
     control,
     handleSubmit,
+    setValue,
     watch,
+    getValues,
     formState: { errors },
   } = useForm<TFormValues>({
     defaultValues: {
-      lang1: selectedLang?.lang1,
-      lang2: selectedLang?.lang2,
-      interpreterType: '',
-      sessionType: '',
-      sessionFormat: '',
-      sessionLocation: '',
-      sessionDate: undefined,
-      startTime: undefined,
-      endTime: undefined,
-      preferredGender: '',
-      sessionDetails: '',
-      documentTranslation: false,
-      uploadedFiles: [],
-      acceptTerms: false,
+      lang1: savedFormData?.lang1 || selectedLang?.lang1,
+      lang2: savedFormData?.lang2 || selectedLang?.lang2,
+      interpreterType: savedFormData?.interpreterType || (isEnterprise ? 'Qualified' : ''),
+      sessionType: savedFormData?.sessionType || '',
+      sessionFormat: savedFormData?.sessionFormat || '',
+      sessionLocation: savedFormData?.sessionLocation || '',
+      sessionDate: savedFormData?.sessionDate
+        ? dayjs(savedFormData.sessionDate).toDate()
+        : dayjs().toDate(),
+      startTime: savedFormData?.startTime
+        ? dayjs(savedFormData.startTime).toDate()
+        : dayjs().add(2, 'minute').toDate(),
+      endTime: savedFormData?.endTime ? dayjs(savedFormData.endTime).toDate() : undefined,
+      preferredGender: savedFormData?.preferredGender || (isEnterprise ? 'Male' : ''),
+      sessionDetails: savedFormData?.sessionDetails || (isEnterprise ? 'Urgent' : ''),
+      documentTranslation: savedFormData?.documentTranslation || false,
+      uploadedFiles: savedFormData?.uploadedFiles || [],
+      acceptTerms: isEnterprise ? true : savedFormData?.acceptTerms || false,
     },
-    resolver: yupResolver(validationSchema),
+    resolver: yupResolver(validationSchema, {
+      context: { isEnterprise },
+    }),
     mode: 'onChange',
     reValidateMode: 'onChange',
   });
+
+  useEffect(() => {
+    const subscription = watch(values => {
+      if (onFormChange) {
+        onFormChange(values);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [onFormChange, watch]);
+
+  useEffect(() => {
+    if (selectedLang?.lang1 && getValues('lang1')?.value !== selectedLang.lang1.value) {
+      setValue('lang1', selectedLang.lang1, { shouldValidate: true });
+    }
+    if (selectedLang?.lang2 && getValues('lang2')?.value !== selectedLang.lang2.value) {
+      setValue('lang2', selectedLang.lang2, { shouldValidate: true });
+    }
+  }, [selectedLang?.lang1, selectedLang?.lang2, setValue, getValues]);
 
   // const isDocumentTranslation = watch('documentTranslation');
 
@@ -201,46 +273,193 @@ const RequestSessionModalContent = ({
       label: item.language_display_name,
     })) || [];
 
-  const interestList =
-    areaInterestQuery?.data?.data?.map(item => ({
-      label: item.expertise_display_name,
-      value: item._id,
-    })) || [];
+  const interestList = useMemo(
+    () =>
+      areaInterestQuery?.data?.data
+        ?.filter(
+          item =>
+            !item.expertise_display_name.toLowerCase().includes('simultaneous') &&
+            !item.expertise_display_name.toLowerCase().includes('asl') &&
+            !item.expertise_display_name.toLowerCase().includes('sign language')
+        )
+        ?.map(item => ({
+          label: item.expertise_display_name,
+          value: item._id,
+        })) || [],
+    [areaInterestQuery?.data?.data]
+  );
 
   pricingPlanList =
-    pricingPlanQuery.data?.data?.map(item => ({
-      value: item.sessionformatDetails._id,
-      label: item.sessionformatDetails.title,
-      pricing: item.price,
-    })) || [];
+    pricingPlanQuery.data?.data
+      ?.filter(item => {
+        const title = item.sessionformatDetails.title.toLowerCase();
+        if (title.includes('simultaneous')) return false;
+        if (
+          isEnterprise &&
+          (title.includes('onsite') || title.includes('on-site') || title.includes('on site'))
+        ) {
+          return false;
+        }
+        return true;
+      })
+      ?.map(item => ({
+        value: item.sessionformatDetails._id,
+        label: item.sessionformatDetails.title,
+        pricing: item.price,
+      })) || [];
 
-  const selectedSession = pricingPlanList.find(item => item.value === watch('sessionFormat'));
+  const currentSessionFormat = watch('sessionFormat');
+  const selectedSession = pricingPlanList.find(item => item.value === currentSessionFormat);
   const isOnsite = selectedSession?.label?.toLowerCase()?.includes('site');
 
-  const onSubmit = async (data: TFormValues) => {
-    const startDateTime = dayjs(data.sessionDate)
-      .hour(dayjs(data.startTime).hour())
-      .minute(dayjs(data.startTime).minute())
-      .second(0);
+  const lang1Watch = watch('lang1');
+  const lang2Watch = watch('lang2');
 
-    // Combine date with end time
-    const endDateTime = dayjs(data.sessionDate)
-      .hour(dayjs(data.endTime).hour())
-      .minute(dayjs(data.endTime).minute())
-      .second(0);
+  const selectedInterest = interestList.find(
+    item => item.value === sessionTypeValue || item.label === sessionTypeValue
+  );
+
+  const isAslSelected = Boolean(
+    lang1Watch?.label?.toLowerCase().includes('asl') ||
+    lang1Watch?.label?.toLowerCase().includes('american sign language') ||
+    lang1Watch?.label?.toLowerCase().includes('sign language') ||
+    lang2Watch?.label?.toLowerCase().includes('asl') ||
+    lang2Watch?.label?.toLowerCase().includes('american sign language') ||
+    lang2Watch?.label?.toLowerCase().includes('sign language') ||
+    selectedInterest?.label?.toLowerCase().includes('asl') ||
+    selectedInterest?.label?.toLowerCase().includes('american sign language') ||
+    selectedInterest?.label?.toLowerCase().includes('sign language') ||
+    (typeof sessionTypeValue === 'string' &&
+      (sessionTypeValue.toLowerCase().includes('asl') ||
+        sessionTypeValue.toLowerCase().includes('american sign language') ||
+        sessionTypeValue.toLowerCase().includes('sign language')))
+  );
+
+  useEffect(() => {
+    if (isEnterprise && interestList.length > 0 && !getValues('sessionType')) {
+      let targetType = 'Medical';
+      if (orgIndustry.includes('legal')) {
+        targetType = 'Legal';
+      } else if (orgIndustry.includes('general')) {
+        targetType = 'General';
+      } else if (orgIndustry.includes('health') || orgIndustry.includes('medical')) {
+        targetType = 'Medical';
+      }
+
+      const matched = interestList.find(item =>
+        item.label.toLowerCase().includes(targetType.toLowerCase())
+      );
+      if (matched) {
+        setValue('sessionType', matched.value, { shouldValidate: true });
+      } else if (interestList[0]) {
+        setValue('sessionType', interestList[0].value, { shouldValidate: true });
+      }
+    }
+  }, [isEnterprise, orgIndustry, interestList, setValue, getValues]);
+
+  useEffect(() => {
+    const now = dayjs();
+    const nowPlus2 = now.add(2, 'minute');
+
+    if (!getValues('sessionDate')) {
+      setValue('sessionDate', now.toDate(), { shouldValidate: true });
+    }
+    if (!getValues('startTime')) {
+      setValue('startTime', nowPlus2.toDate(), { shouldValidate: true });
+    }
+  }, [setValue, getValues]);
+
+  useEffect(() => {
+    if (isEnterprise) {
+      if (!getValues('interpreterType')) {
+        setValue('interpreterType', 'Qualified', { shouldValidate: true });
+      }
+      if (!getValues('preferredGender')) {
+        setValue('preferredGender', 'Male', { shouldValidate: true });
+      }
+      if (!getValues('sessionDetails')) {
+        setValue('sessionDetails', 'Urgent', { shouldValidate: true });
+      }
+    }
+
+    if (isAslSelected && pricingPlanList.length) {
+      const videoFormat = pricingPlanList.find(
+        item =>
+          item.label.toLowerCase().includes('video') || item.label.toLowerCase().includes('virtual')
+      );
+      if (videoFormat && currentSessionFormat !== videoFormat.value) {
+        setValue('sessionFormat', videoFormat.value, { shouldValidate: true });
+      }
+    } else if (isEnterprise && pricingPlanList.length) {
+      const isCurrentValid = pricingPlanList.some(item => item.value === currentSessionFormat);
+      if (!currentSessionFormat || !isCurrentValid) {
+        const defaultFormat =
+          pricingPlanList.find(
+            item =>
+              item.label.toLowerCase().includes('video') ||
+              item.label.toLowerCase().includes('virtual')
+          )?.value || pricingPlanList[0]?.value;
+        if (defaultFormat) {
+          setValue('sessionFormat', defaultFormat, { shouldValidate: true });
+        }
+      }
+    }
+  }, [
+    isAslSelected,
+    isEnterprise,
+    pricingPlanQuery.data,
+    currentSessionFormat,
+    setValue,
+    getValues,
+  ]);
+
+  const onSubmit: SubmitHandler<TFormValues> = async data => {
+    let startDateTime: dayjs.Dayjs;
+    let endDateTime: dayjs.Dayjs;
+
+    if (isEnterprise) {
+      const now = dayjs();
+      startDateTime = now.add(2, 'minute').second(0);
+      endDateTime = startDateTime.add(2, 'hour');
+    } else {
+      startDateTime = dayjs(data.sessionDate)
+        .hour(dayjs(data.startTime).hour())
+        .minute(dayjs(data.startTime).minute())
+        .second(0);
+
+      endDateTime = dayjs(data.sessionDate)
+        .hour(dayjs(data.endTime).hour())
+        .minute(dayjs(data.endTime).minute())
+        .second(0);
+
+      if (endDateTime.isBefore(startDateTime)) {
+        endDateTime = endDateTime.add(1, 'day');
+      }
+    }
+
+    if (!isEnterprise && !data.acceptTerms) {
+      toast.error('You must accept the Cancellation Policy & Terms of Use');
+      return;
+    }
+
+    // US Bank Account (ACH) 7-Day Verification Validation Guard
+    const diffDays = startDateTime.diff(dayjs(), 'day', true);
+    if (!isEnterpriseUser && !isInvoiced && paymentMethodType === 'bank' && diffDays < 7) {
+      setBankWarningModalOpen(true);
+      return;
+    }
 
     const formData = new FormData();
     formData.append('language_one', data.lang1.value);
     formData.append('language_two', data.lang2.value);
-    formData.append('interpreter_type', data.interpreterType);
+    const interpreterTypeToPass = data.interpreterType || (isEnterprise ? 'Qualified' : '');
+    formData.append('interpreter_type', interpreterTypeToPass);
     formData.append('type', data.sessionType);
     formData.append('format', data.sessionFormat);
 
     // Conditionally required
     if (data.sessionLocation) {
       const location = JSON.parse(data.sessionLocation);
-
-      // console.log(location, '***f2');
 
       formData.append('location', location?.address);
       formData.append('lat', location?.lat);
@@ -251,15 +470,25 @@ const RequestSessionModalContent = ({
     // Use combined datetime values
     formData.append('start_date_time', startDateTime.toISOString());
     formData.append('end_date_time', endDateTime.toISOString());
-    formData.append('paymentMethodId', paymentMethodId || '');
+    if (paymentMethodId) {
+      formData.append('paymentMethodId', paymentMethodId);
+    }
 
-    // Optional fields
-    if (data.preferredGender) formData.append('preferred_gender', data.preferredGender);
-    if (data.sessionDetails) formData.append('details', data.sessionDetails);
+    // Document Translation Files
+    if (data.documentTranslation && data.uploadedFiles?.length) {
+      data.uploadedFiles.forEach(file => {
+        if (file) {
+          formData.append('documents', file);
+        }
+      });
+    }
 
-    // const dataObj = Object.fromEntries(formData.entries());
-    // console.log(data, '***f1');
-    // console.log(dataObj, '***f');
+    // Optional fields with Enterprise fallbacks
+    const genderToPass = data.preferredGender || (isEnterprise ? 'Male' : '');
+    if (genderToPass) formData.append('preferred_gender', genderToPass);
+
+    const detailsToPass = data.sessionDetails || (isEnterprise ? 'Urgent' : '');
+    if (detailsToPass) formData.append('details', detailsToPass);
 
     requestSessionMutation.mutate(formData);
   };
@@ -291,7 +520,12 @@ const RequestSessionModalContent = ({
                           {...field}
                           label='English'
                           options={languages}
-                          onSelect={value => field.onChange(value)}
+                          onSelect={value => {
+                            field.onChange(value);
+                            if (onFormChange && value) {
+                              onFormChange({ ...getValues(), lang1: value });
+                            }
+                          }}
                         />
                         {error && (
                           <Typography color='error' variant='caption'>
@@ -311,7 +545,12 @@ const RequestSessionModalContent = ({
                           {...field}
                           label='Spanish'
                           options={languages}
-                          onSelect={value => field.onChange(value)}
+                          onSelect={value => {
+                            field.onChange(value);
+                            if (onFormChange && value) {
+                              onFormChange({ ...getValues(), lang2: value });
+                            }
+                          }}
                         />
                         {error && (
                           <Typography color='error' variant='caption'>
@@ -335,7 +574,7 @@ const RequestSessionModalContent = ({
                   render={({ field }) => (
                     <CustomSelect
                       {...field}
-                      initialvalue='Certified'
+                      initialvalue={isEnterprise ? 'Qualified' : 'Select Interpreter Type'}
                       error={!!errors.interpreterType}
                     >
                       <MenuItem value='Certified'>Certified</MenuItem>
@@ -359,7 +598,11 @@ const RequestSessionModalContent = ({
                   name='sessionType'
                   control={control}
                   render={({ field }) => (
-                    <CustomSelect {...field} initialvalue='Medical' error={!!errors.sessionType}>
+                    <CustomSelect
+                      {...field}
+                      initialvalue={isEnterprise ? 'Medical' : 'Select Session Type'}
+                      error={!!errors.sessionType}
+                    >
                       {interestList.map(item => (
                         <MenuItem value={item.value} key={item.value}>
                           {item.label}
@@ -396,9 +639,9 @@ const RequestSessionModalContent = ({
                       render={({ field }) => (
                         <CustomSelect
                           {...field}
-                          initialvalue='On-site'
+                          initialvalue={isEnterprise ? 'Video' : 'Select Session Format'}
                           error={!!errors.sessionFormat}
-                          disabled={!isPricingAllowed}
+                          disabled={!isPricingAllowed || isAslSelected}
                           onClick={() => {
                             if (!isPricingAllowed) {
                               showWarnToast('Please select Interpreter Type and Session Type.');
@@ -412,15 +655,28 @@ const RequestSessionModalContent = ({
                                 alignItems='center'
                                 justifyContent='space-between'
                                 className='menuStack'
+                                width='100%'
                               >
                                 <Typography>{item.label}</Typography>
-                                <Typography>${item.pricing}/hr</Typography>
+                                {!isEnterprise && <Typography>${item.pricing}/hr</Typography>}
                               </Stack>
                             </MenuItem>
                           ))}
                         </CustomSelect>
                       )}
                     />
+                  )}
+
+                  {isAslSelected && (
+                    <Stack direction='row' alignItems='center' spacing={0.75} mt={0.75}>
+                      <InfoIcon IconWidth='15' IconHeight='15' IconColor='#0288d1' />
+                      <Typography
+                        variant='caption'
+                        sx={{ color: 'info.main', fontSize: '12px', fontWeight: 500 }}
+                      >
+                        ASL sessions are video only
+                      </Typography>
+                    </Stack>
                   )}
 
                   {errors.sessionFormat && (
@@ -434,9 +690,8 @@ const RequestSessionModalContent = ({
 
             {/* SESSION LOCATION */}
 
-            {Boolean(isOnsite) && (
+            {!isEnterprise && Boolean(isOnsite) && (
               <Grid2 size={{ xs: 12 }}>
-                {/* <Box className='eachInputBox'> */}
                 <Box className='eachInputBox' height={450} pr={1}>
                   <InputLabel>Pick a location</InputLabel>
                   <Controller
@@ -444,12 +699,10 @@ const RequestSessionModalContent = ({
                     control={control}
                     render={({ field }) => (
                       <LocationPicker
-                        // inputLabel='Pick a location'
                         height={400}
                         onLocationChange={data => {
                           const str = JSON.stringify(data);
                           field.onChange(str);
-                          // console.log(data, '***');
                         }}
                       />
                     )}
@@ -463,102 +716,114 @@ const RequestSessionModalContent = ({
               </Grid2>
             )}
 
-            {/* DATE TIME PICKERS */}
-            {/* SESSION DATE */}
-            <Grid2 size={{ xs: 12 }}>
-              <Box className='eachInputBox datepickerdsgn'>
-                <InputLabel>Session Date</InputLabel>
-                <Controller
-                  name='sessionDate'
-                  control={control}
-                  render={({ field }) => (
-                    <DatePicker
-                      {...field}
-                      minDate={dayjs()}
-                      views={['year', 'month', 'day']}
-                      slotProps={{
-                        textField: {
-                          error: !!errors.sessionDate,
-                          helperText: errors.sessionDate?.message,
-                          fullWidth: true,
-                        },
-                      }}
+            {/* DATE & TIME PICKERS FOR REGULAR CONSUMER USERS */}
+            {!isEnterprise && (
+              <>
+                {/* SESSION DATE */}
+                <Grid2 size={{ xs: 12 }}>
+                  <Box className='eachInputBox datepickerdsgn'>
+                    <InputLabel>Session Date</InputLabel>
+                    <Controller
+                      name='sessionDate'
+                      control={control}
+                      render={({ field }) => (
+                        <DatePicker
+                          {...field}
+                          value={field.value ? dayjs(field.value) : null}
+                          onChange={val => field.onChange(val ? val.toDate() : null)}
+                          minDate={dayjs()}
+                          views={['year', 'month', 'day']}
+                          slotProps={{
+                            textField: {
+                              error: !!errors.sessionDate,
+                              helperText: errors.sessionDate?.message,
+                              fullWidth: true,
+                            },
+                          }}
+                        />
+                      )}
                     />
-                  )}
-                />
-              </Box>
-            </Grid2>
+                  </Box>
+                </Grid2>
 
-            {/* START TIME */}
-            <Grid2 size={{ md: 6, xs: 12 }}>
-              <Box className='eachInputBox datepickerdsgn'>
-                <InputLabel>Start Time</InputLabel>
-                <Controller
-                  name='startTime'
-                  control={control}
-                  render={({ field }) => (
-                    <TimePicker
-                      {...field}
-                      views={['hours', 'minutes']}
-                      slotProps={{
-                        textField: {
-                          error: !!errors.startTime,
-                          helperText: errors.startTime?.message,
-                          fullWidth: true,
-                        },
-                      }}
+                {/* START TIME */}
+                <Grid2 size={{ md: 6, xs: 12 }}>
+                  <Box className='eachInputBox datepickerdsgn'>
+                    <InputLabel>Start Time</InputLabel>
+                    <Controller
+                      name='startTime'
+                      control={control}
+                      render={({ field }) => (
+                        <TimePicker
+                          {...field}
+                          value={field.value ? dayjs(field.value) : null}
+                          onChange={val => field.onChange(val ? val.toDate() : null)}
+                          views={['hours', 'minutes']}
+                          slotProps={{
+                            textField: {
+                              error: !!errors.startTime,
+                              helperText: errors.startTime?.message,
+                              fullWidth: true,
+                            },
+                          }}
+                        />
+                      )}
                     />
-                  )}
-                />
-              </Box>
-            </Grid2>
+                  </Box>
+                </Grid2>
 
-            {/* END TIME */}
-            <Grid2 size={{ md: 6, xs: 12 }}>
-              <Box className='eachInputBox datepickerdsgn'>
-                <InputLabel>End Time</InputLabel>
-                <Controller
-                  name='endTime'
-                  control={control}
-                  render={({ field }) => (
-                    <TimePicker
-                      {...field}
-                      views={['hours', 'minutes']}
-                      minTime={
-                        watch('startTime')
-                          ? dayjs(watch('startTime')).add(isOnsite ? 2 : 0, 'hour')
-                          : undefined
-                      }
-                      slotProps={{
-                        textField: {
-                          error: !!errors.endTime,
-                          helperText: errors.endTime?.message,
-                          fullWidth: true,
-                        },
-                      }}
+                {/* END TIME */}
+                <Grid2 size={{ md: 6, xs: 12 }}>
+                  <Box className='eachInputBox datepickerdsgn'>
+                    <InputLabel>End Time</InputLabel>
+                    <Controller
+                      name='endTime'
+                      control={control}
+                      render={({ field }) => (
+                        <TimePicker
+                          {...field}
+                          value={field.value ? dayjs(field.value) : null}
+                          onChange={val => field.onChange(val ? val.toDate() : null)}
+                          views={['hours', 'minutes']}
+                          slotProps={{
+                            textField: {
+                              error: !!errors.endTime,
+                              helperText: errors.endTime?.message,
+                              fullWidth: true,
+                            },
+                          }}
+                        />
+                      )}
                     />
-                  )}
-                />
-              </Box>
-            </Grid2>
+                  </Box>
+                </Grid2>
+              </>
+            )}
 
             {/* GENDER */}
             <Grid2 size={{ xs: 12 }}>
               <Box className='eachInputBox'>
-                <InputLabel>
-                  Preferred Gender <span>(Optional)</span>
-                </InputLabel>
+                <InputLabel>Preferred Gender</InputLabel>
                 <Controller
                   name='preferredGender'
                   control={control}
                   render={({ field }) => (
-                    <CustomSelect {...field} initialvalue='Select Gender'>
+                    <CustomSelect
+                      {...field}
+                      initialvalue={isEnterprise ? 'Male' : 'Select Gender'}
+                      error={!!errors.preferredGender}
+                    >
                       <MenuItem value='Male'>Male</MenuItem>
                       <MenuItem value='Female'>Female</MenuItem>
                       <MenuItem value='Choose not to disclose'>Choose not to disclose</MenuItem>
                     </CustomSelect>
                   )}
                 />
+                {errors.preferredGender && (
+                  <Typography color='error' variant='caption'>
+                    {errors.preferredGender.message}
+                  </Typography>
+                )}
               </Box>
               <Stack direction='row' alignItems='flex-start' gap='5px' className='informationBox'>
                 <i>
@@ -572,34 +837,36 @@ const RequestSessionModalContent = ({
               </Stack>
             </Grid2>
 
-            {/* SESSION DETAILS */}
-            <Grid2 size={{ xs: 12 }}>
-              <Box className='eachInputBox'>
-                <InputLabel>Session Details</InputLabel>
-                <Controller
-                  name='sessionDetails'
-                  control={control}
-                  render={({ field }) => (
-                    <InputFieldCommon
-                      {...field}
-                      multiline
-                      rows={4}
-                      error={!!errors.sessionDetails}
-                      helperText={errors.sessionDetails?.message}
-                    />
-                  )}
-                />
-              </Box>
-              <Stack direction='row' alignItems='flex-start' gap='5px' className='informationBox'>
-                <i>
-                  <InfoIcon />
-                </i>
-                <Typography className='infoText'>
-                  Please do not provide meeting links in this box. Our system will not recognize
-                  them.
-                </Typography>
-              </Stack>
-            </Grid2>
+            {/* SESSION DETAILS FOR REGULAR USERS */}
+            {!isEnterprise && (
+              <Grid2 size={{ xs: 12 }}>
+                <Box className='eachInputBox'>
+                  <InputLabel>Session Details</InputLabel>
+                  <Controller
+                    name='sessionDetails'
+                    control={control}
+                    render={({ field }) => (
+                      <InputFieldCommon
+                        {...field}
+                        multiline
+                        rows={4}
+                        error={!!errors.sessionDetails}
+                        helperText={errors.sessionDetails?.message}
+                      />
+                    )}
+                  />
+                </Box>
+                <Stack direction='row' alignItems='flex-start' gap='5px' className='informationBox'>
+                  <i>
+                    <InfoIcon />
+                  </i>
+                  <Typography className='infoText'>
+                    Please do not provide meeting links in this box. Our system will not recognize
+                    them.
+                  </Typography>
+                </Stack>
+              </Grid2>
+            )}
 
             {/* DOCUMENT TRANSLATION */}
             {/* <Grid2 size={{ xs: 12 }}>
@@ -642,37 +909,54 @@ const RequestSessionModalContent = ({
             */}
           </Grid2>
 
-          {/* TERMS */}
-          <Controller
-            name='acceptTerms'
-            control={control}
-            render={({ field }) => (
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <FormControlLabel
-                  className='checkbox'
-                  control={
-                    <Checkbox
-                      {...field}
-                      checked={field.value}
-                      icon={<CheckBoxEmptyIcon />}
-                      checkedIcon={<CheckedIconCheckBox />}
+          {/* TERMS FOR REGULAR USERS */}
+          {!isEnterprise && (
+            <>
+              <Controller
+                name='acceptTerms'
+                control={control}
+                render={({ field }) => (
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <FormControlLabel
+                      className='checkbox'
+                      control={
+                        <Checkbox
+                          {...field}
+                          checked={field.value}
+                          icon={<CheckBoxEmptyIcon />}
+                          checkedIcon={<CheckedIconCheckBox />}
+                        />
+                      }
+                      label=''
                     />
-                  }
-                  label=''
-                />
-                <Typography
-                  sx={{ cursor: 'pointer', pt: 3 }}
-                  onClick={() => window.open('/terms/', '_blank', 'noopener,noreferrer')}
-                >
-                  Accept Cancellation Policy & Terms of Use
+                    <Typography
+                      sx={{ cursor: 'pointer', pt: 3 }}
+                      onClick={() => field.onChange(!field.value)}
+                    >
+                      Accept{' '}
+                      <Box
+                        component='span'
+                        sx={{
+                          textDecoration: 'underline',
+                          cursor: 'pointer',
+                        }}
+                        onClick={e => {
+                          e.stopPropagation();
+                          window.open('/terms/', '_blank', 'noopener,noreferrer');
+                        }}
+                      >
+                        Cancellation Policy & Terms of Use
+                      </Box>
+                    </Typography>
+                  </Box>
+                )}
+              />
+              {errors.acceptTerms && (
+                <Typography color='error' variant='caption' display='block'>
+                  {errors.acceptTerms.message}
                 </Typography>
-              </Box>
-            )}
-          />
-          {errors.acceptTerms && (
-            <Typography color='error' variant='caption' display='block'>
-              {errors.acceptTerms.message}
-            </Typography>
+              )}
+            </>
           )}
 
           {/* SUBMIT BUTTON */}
@@ -693,6 +977,54 @@ const RequestSessionModalContent = ({
           </Stack>
         </form>
       </RequestSessionModalContentWrap>
+
+      {/* BANK PAYMENT VALIDATION ERROR MODAL */}
+      <MuiModalWrapper open={bankWarningModalOpen} onClose={() => setBankWarningModalOpen(false)}>
+        <Box sx={{ p: 2, textAlign: 'center', maxWidth: 440, margin: '0 auto' }}>
+          <Stack alignItems='center' justifyContent='center' mb={2}>
+            <Box
+              sx={{
+                width: 56,
+                height: 56,
+                borderRadius: '50%',
+                backgroundColor: '#FFF4E5',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#ED6C02',
+              }}
+            >
+              <WarningIcon />
+            </Box>
+          </Stack>
+
+          <Typography variant='h5' fontWeight={700} mb={1.5} color='text.primary'>
+            Bank Payment Unavailable
+          </Typography>
+
+          <Typography variant='body2' color='text.secondary' mb={3} sx={{ lineHeight: 1.6 }}>
+            Bank Account payments take <strong>3 to 7 business days</strong> to process and clear.
+            <br />
+            <br />
+            Because your session is scheduled within the next <strong>7 days</strong>, bank payments
+            cannot be verified in time. Please select or add a <strong>Credit / Debit Card</strong>{' '}
+            for instant payment verification.
+          </Typography>
+
+          <Button
+            variant='contained'
+            color='primary'
+            fullWidth
+            onClick={() => {
+              setBankWarningModalOpen(false);
+              handleClose();
+            }}
+            sx={{ py: 1.2, borderRadius: 2, fontWeight: 600, textTransform: 'none' }}
+          >
+            Use Credit / Debit Card
+          </Button>
+        </Box>
+      </MuiModalWrapper>
     </LocalizationProvider>
   );
 };

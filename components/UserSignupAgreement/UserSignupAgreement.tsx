@@ -19,9 +19,15 @@ export interface IUserAgreementProps {
   handleClose: () => void;
   handleContinue: () => void;
   content?: string;
+  busy?: boolean;
 }
 
-function UserSignupAgreement({ handleClose, handleContinue, content }: IUserAgreementProps) {
+function UserSignupAgreement({
+  handleClose,
+  handleContinue,
+  content,
+  busy = false,
+}: IUserAgreementProps) {
   const theme = useTheme();
   const [isChecked, setIsChecked] = useState(false);
 
@@ -41,6 +47,7 @@ function UserSignupAgreement({ handleClose, handleContinue, content }: IUserAgre
         </Typography>
         <IconButton
           onClick={handleClose}
+          disabled={busy}
           sx={{
             color: theme.palette.text.primary,
             border: `1px solid ${theme.palette.text.primary}`,
@@ -124,7 +131,7 @@ function UserSignupAgreement({ handleClose, handleContinue, content }: IUserAgre
             padding: '8px 15px !important',
           }}
           variant='contained'
-          // disabled={!isChecked}
+          disabled={busy || !isChecked}
           onClick={() => handleContinue()}
         >
           Continue

@@ -1,12 +1,10 @@
-import { createSetupIntentUserApi } from '@/api/functions/pyment';
 import StripeSection from '@/components/PaymentMethodMain/StripeSection';
 import { queryKeys } from '@/config/constants';
 import { queryClient } from '@/pages/_app';
-import { AccessTime, CalendarMonth } from '@mui/icons-material';
-import { Box, Divider, Grid, Paper, Stack, Typography } from '@mui/material';
+import { CalendarMonth } from '@mui/icons-material';
+import { Box, Chip, Grid, Paper, Stack, Typography } from '@mui/material';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
@@ -24,10 +22,11 @@ const RequestSessionEdit = ({ id, handleClose }: IRequestSessionEditProps) => {
   const [editState, setEditState] = useState<'form' | 'card'>('form');
   const [paymentData, setPaymentData] = useState({
     extraAmount: 0,
+    before_price: 0,
+    platform_fee_amount: 0,
     paymentIntentId: '',
     paymentMethodId: '',
     clientSecret: '',
-    platform_fee_amount: '',
   });
 
   const handleCompletion = () => {
@@ -51,76 +50,80 @@ const RequestSessionEdit = ({ id, handleClose }: IRequestSessionEditProps) => {
     extraAmount: 0,
   });
 
-  const setupIntentQuery = useQuery({
-    queryKey: queryKeys.createSetupIntent,
-    queryFn: createSetupIntentUserApi,
-    refetchOnMount: true,
-  });
-
-  //   console.log(paymentData, '***p');
-
-  const clientSecretSetup = setupIntentQuery.data?.data?.clientSecret || undefined;
-  const platformFeeAmount = Number(paymentData.platform_fee_amount || 0);
-
-  // console.log(paymentData, '***');
+  const extraMinutes = Math.max(
+    0,
+    adjustedData.newDurationInMinutes - adjustedData.existingDurationInMinutes
+  );
 
   if (editState === 'card') {
     return (
-      <Box>
+      <Box sx={{ pb: 2 }}>
         <Paper
           elevation={0}
           sx={{
             p: 3,
-            bgcolor: 'background.default',
-            borderRadius: 2,
+            bgcolor: 'background.paper',
+            borderRadius: 3,
             border: '1px solid',
             borderColor: 'divider',
+            mb: 3,
           }}
         >
-          <Typography variant='h6' fontWeight={600} gutterBottom>
+          <Typography variant='h6' fontWeight={700} color='text.primary' gutterBottom>
             Session Adjustment Summary
           </Typography>
+          <Typography variant='body2' color='text.secondary' mb={2}>
+            Review your updated schedule and additional charge details below.
+          </Typography>
 
-          <Divider sx={{ my: 2 }} />
-
-          <Grid container spacing={3}>
+          <Grid container spacing={2}>
             {/* Existing Session */}
             <Grid item xs={12} sm={6}>
-              <Box>
-                <Typography variant='caption' color='text.secondary' fontWeight={500}>
-                  EXISTING SESSION
-                </Typography>
-                <Stack spacing={1} mt={1}>
+              <Box
+                sx={{
+                  p: 2,
+                  bgcolor: '#f8fafc',
+                  borderRadius: 2,
+                  border: '1px solid #e2e8f0',
+                  height: '100%',
+                }}
+              >
+                <Stack direction='row' alignItems='center' justifyContent='space-between' mb={1.5}>
+                  <Typography
+                    variant='caption'
+                    color='text.secondary'
+                    fontWeight={700}
+                    letterSpacing={0.5}
+                  >
+                    PREVIOUS SCHEDULE
+                  </Typography>
+                  <Chip
+                    label={`${adjustedData.existingDurationInMinutes} mins`}
+                    size='small'
+                    variant='outlined'
+                    sx={{ height: 22, fontSize: '0.75rem', fontWeight: 600 }}
+                  />
+                </Stack>
+                <Stack spacing={1}>
                   <Box display='flex' alignItems='center' gap={1}>
-                    <CalendarMonth fontSize='small' color='action' />
+                    <CalendarMonth fontSize='small' sx={{ color: 'text.secondary' }} />
                     <Box>
-                      <Typography variant='body2' color='text.secondary'>
+                      <Typography variant='caption' color='text.secondary' display='block'>
                         Start
                       </Typography>
-                      <Typography variant='body1'>
+                      <Typography variant='body2' fontWeight={600}>
                         {dayjs(adjustedData.existingStart).format('MMM D, YYYY h:mm A')}
                       </Typography>
                     </Box>
                   </Box>
                   <Box display='flex' alignItems='center' gap={1}>
-                    <CalendarMonth fontSize='small' color='action' />
+                    <CalendarMonth fontSize='small' sx={{ color: 'text.secondary' }} />
                     <Box>
-                      <Typography variant='body2' color='text.secondary'>
+                      <Typography variant='caption' color='text.secondary' display='block'>
                         End
                       </Typography>
-                      <Typography variant='body1'>
+                      <Typography variant='body2' fontWeight={600}>
                         {dayjs(adjustedData.existingEnd).format('MMM D, YYYY h:mm A')}
-                      </Typography>
-                    </Box>
-                  </Box>
-                  <Box display='flex' alignItems='center' gap={1}>
-                    <AccessTime fontSize='small' color='action' />
-                    <Box>
-                      <Typography variant='body2' color='text.secondary'>
-                        Duration
-                      </Typography>
-                      <Typography variant='body1'>
-                        {adjustedData.existingDurationInMinutes} minutes
                       </Typography>
                     </Box>
                   </Box>
@@ -128,25 +131,41 @@ const RequestSessionEdit = ({ id, handleClose }: IRequestSessionEditProps) => {
               </Box>
             </Grid>
 
-            {/* Divider for mobile */}
-            <Grid item xs={12} sx={{ display: { sm: 'none' } }}>
-              <Divider />
-            </Grid>
-
             {/* New Session */}
             <Grid item xs={12} sm={6}>
-              <Box>
-                <Typography variant='caption' color='primary.main' fontWeight={500}>
-                  ADJUSTED SESSION
-                </Typography>
-                <Stack spacing={1} mt={1}>
+              <Box
+                sx={{
+                  p: 2,
+                  bgcolor: '#f0f7ff',
+                  borderRadius: 2,
+                  border: '1px solid #bae6fd',
+                  height: '100%',
+                }}
+              >
+                <Stack direction='row' alignItems='center' justifyContent='space-between' mb={1.5}>
+                  <Typography
+                    variant='caption'
+                    color='primary.main'
+                    fontWeight={700}
+                    letterSpacing={0.5}
+                  >
+                    NEW ADJUSTED SCHEDULE
+                  </Typography>
+                  <Chip
+                    label={`${adjustedData.newDurationInMinutes} mins`}
+                    size='small'
+                    color='primary'
+                    sx={{ height: 22, fontSize: '0.75rem', fontWeight: 600 }}
+                  />
+                </Stack>
+                <Stack spacing={1}>
                   <Box display='flex' alignItems='center' gap={1}>
                     <CalendarMonth fontSize='small' color='primary' />
                     <Box>
-                      <Typography variant='body2' color='text.secondary'>
+                      <Typography variant='caption' color='text.secondary' display='block'>
                         Start
                       </Typography>
-                      <Typography variant='body1'>
+                      <Typography variant='body2' fontWeight={600} color='primary.main'>
                         {dayjs(adjustedData.finalStart).format('MMM D, YYYY h:mm A')}
                       </Typography>
                     </Box>
@@ -154,22 +173,11 @@ const RequestSessionEdit = ({ id, handleClose }: IRequestSessionEditProps) => {
                   <Box display='flex' alignItems='center' gap={1}>
                     <CalendarMonth fontSize='small' color='primary' />
                     <Box>
-                      <Typography variant='body2' color='text.secondary'>
+                      <Typography variant='caption' color='text.secondary' display='block'>
                         End
                       </Typography>
-                      <Typography variant='body1'>
+                      <Typography variant='body2' fontWeight={600} color='primary.main'>
                         {dayjs(adjustedData.finalEnd).format('MMM D, YYYY h:mm A')}
-                      </Typography>
-                    </Box>
-                  </Box>
-                  <Box display='flex' alignItems='center' gap={1}>
-                    <AccessTime fontSize='small' color='primary' />
-                    <Box>
-                      <Typography variant='body2' color='text.secondary'>
-                        Duration
-                      </Typography>
-                      <Typography variant='body1' color='primary.main' fontWeight={500}>
-                        {adjustedData.newDurationInMinutes} minutes
                       </Typography>
                     </Box>
                   </Box>
@@ -177,81 +185,43 @@ const RequestSessionEdit = ({ id, handleClose }: IRequestSessionEditProps) => {
               </Box>
             </Grid>
           </Grid>
+        </Paper>
 
-          <Divider sx={{ my: 2 }} />
-
-          {/* Payment Summary */}
-          <Box
-            sx={{
-              bgcolor: 'primary.50',
-              p: 3,
-              borderRadius: 2,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'stretch',
-              gap: 2,
-            }}
-          >
-            <Stack spacing={0.5} sx={{ flex: 1 }}>
-              <Typography variant='body1' fontWeight={600}>
-                Additional charge for extra time
-              </Typography>
-              <Typography variant='body2' color='text.secondary'>
-                {adjustedData.newDurationInMinutes - adjustedData.existingDurationInMinutes} mins
-                added
-              </Typography>
-            </Stack>
-            <Box
-              sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-end',
-                justifyContent: 'space-between',
-                minWidth: 140,
-                height: '100%',
+        {paymentData.clientSecret && (
+          <Box sx={{ mt: 2 }}>
+            <Elements
+              stripe={stripePromise}
+              options={{
+                clientSecret: paymentData.clientSecret,
               }}
             >
-              <Box>
-                <Typography variant='body2' color='text.secondary'>
-                  Estimated subtotal
-                </Typography>
-                <Typography variant='h5' color='primary.main' fontWeight={600}>
-                  ${paymentData.extraAmount.toFixed(2)}
-                </Typography>
-              </Box>
-              <Typography variant='body2' color='text.secondary'>
-                Platform fee (included): ${platformFeeAmount.toFixed(2)}
-              </Typography>
-            </Box>
-          </Box>
-        </Paper>
-        <Typography className='languageListTitle' py={1.5}>
-          Select Your card to make payment for the session
-        </Typography>
-        {Boolean(clientSecretSetup) && (
-          <Elements options={{ clientSecret: clientSecretSetup }} stripe={stripePromise}>
-            <StripeSection
-              cardAddSuccess={() => {
-                queryClient.invalidateQueries({
-                  queryKey: queryKeys.createSetupIntent,
-                });
-              }}
-              getPaymentMethodId={id => {
-                setPaymentData(prev => ({ ...prev, paymentMethodId: id }));
-              }}
-            />
-
-            {paymentData.clientSecret && (
               <PaymentProcessor
                 clientSecret={paymentData.clientSecret}
                 paymentMethodId={paymentData.paymentMethodId}
                 amount={paymentData.extraAmount}
+                before_price={paymentData.before_price}
+                platform_fee_amount={paymentData.platform_fee_amount}
+                sessionFeeLabel={`Extra duration session fee${extraMinutes > 0 ? ` (${extraMinutes} mins extra)` : ''}`}
                 onSuccess={() => {
                   handleCompletion();
                 }}
-              />
-            )}
-          </Elements>
+              >
+                <Typography className='languageListTitle' py={1.5} fontWeight={600}>
+                  Select Payment Method
+                </Typography>
+                <StripeSection
+                  cardAddSuccess={() => {
+                    queryClient.invalidateQueries({
+                      queryKey: queryKeys.createSetupIntent,
+                    });
+                  }}
+                  getPaymentMethodId={id => {
+                    setPaymentData(prev => ({ ...prev, paymentMethodId: id }));
+                  }}
+                />
+              </PaymentProcessor>
+            </Elements>
+          </Box>
         )}
       </Box>
     );
@@ -264,10 +234,11 @@ const RequestSessionEdit = ({ id, handleClose }: IRequestSessionEditProps) => {
         if (data?.duration_comparision?.extraAmount) {
           setPaymentData({
             extraAmount: data.duration_comparision.extraAmount,
+            before_price: data.duration_comparision.before_price || 0,
+            platform_fee_amount: Number(data.duration_comparision.platform_fee_amount || 0),
             paymentIntentId: data?.paymentIntentId || '',
             paymentMethodId: '',
-            clientSecret: data?.clientSecret || '',
-            platform_fee_amount: data.duration_comparision.platform_fee_amount || '',
+            clientSecret: data?.clientSecret || (data as any)?.client_secret || '',
           });
           setAdjustedData({
             ...data.duration_comparision,

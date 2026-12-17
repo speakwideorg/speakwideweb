@@ -25,8 +25,21 @@ export const useVideoSession = (OT: any, subscribeToStream: any, handleStreamDes
         setIsLoadingSession(true);
         const newSession = OT.initSession(credentials.apiKey, credentials.sessionId);
 
+        const connectTimeoutTimer = setTimeout(() => {
+          setIsLoadingSession(false);
+          try {
+            newSession.disconnect();
+          } catch (err) {
+            console.warn('Disconnect on timeout error:', err);
+          }
+          updateState({
+            error:
+              'Connection timed out. Token may have expired while waiting. Please refresh or try joining again.',
+          });
+        }, 10000);
+
         newSession.on('sessionConnected', () => {
-          // console.log('=== SESSION CONNECTED ===');
+          clearTimeout(connectTimeoutTimer);
           setIsLoadingSession(false);
           updateState({
             sessionConnected: true,
@@ -36,8 +49,6 @@ export const useVideoSession = (OT: any, subscribeToStream: any, handleStreamDes
         });
 
         newSession.on('streamCreated', (event: any) => {
-          // console.log('=== NEW STREAM CREATED ===');
-          // console.log('Stream ID:', event.stream.streamId);
           subscribeToStream(event.stream, newSession);
         });
 
@@ -45,8 +56,15 @@ export const useVideoSession = (OT: any, subscribeToStream: any, handleStreamDes
           handleStreamDestroyed(event);
         });
 
+        newSession.on('error', (event: any) => {
+          console.warn('Vonage session error event:', event);
+          if (event?.name === 'OT_TIMEOUT' || /timeout/i.test(event?.message)) {
+            return;
+          }
+        });
+
         newSession.on('sessionDisconnected', () => {
-          // console.log('Session disconnected:', event);
+          clearTimeout(connectTimeoutTimer);
           updateState({
             connected: false,
             sessionConnected: false,
@@ -57,12 +75,13 @@ export const useVideoSession = (OT: any, subscribeToStream: any, handleStreamDes
         });
 
         newSession.connect(credentials.token, (err: any) => {
+          clearTimeout(connectTimeoutTimer);
           if (err) {
             setIsLoadingSession(false);
             console.error('Error connecting to session:', err);
-            updateState({ error: `Connection error: ${err?.message || 'Unknown error'}` });
-          } else {
-            // console.log('Connected to session successfully');
+            updateState({
+              error: `Connection error: ${err?.message || 'Token expired or network issue'}`,
+            });
           }
         });
 

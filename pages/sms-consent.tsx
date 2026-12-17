@@ -1,10 +1,17 @@
+import { supportEmail } from '@/config/constants';
 import Wrapper from '@/layout/wrapper/Wrapper';
 import { Box, Container, Link, List, ListItem, Typography } from '@mui/material';
 import NextLink from 'next/link';
 
 export default function SmsConsent() {
   return (
-    <Wrapper isFixedHeader>
+    <Wrapper
+      isFixedHeader
+      title='SMS Consent Policy | Speakwide'
+      description='SMS Consent policy and text messaging terms for Speakwide notifications.'
+      canonical='https://speakwide.com/sms-consent/'
+      url='https://speakwide.com/sms-consent/'
+    >
       <Container maxWidth='md'>
         <Box py={16}>
           <Typography variant='h4' component='h1' gutterBottom fontWeight={600}>
@@ -41,8 +48,8 @@ export default function SmsConsent() {
             You can opt out at any time by replying <strong>STOP</strong> to any message.
             <br />
             For assistance, reply <strong>HELP</strong> or contact{' '}
-            <Link href='mailto:support@speakwide.com' color='primary'>
-              support@speakwide.com
+            <Link href={`mailto:${supportEmail}`} color='primary'>
+              {supportEmail}
             </Link>
             .
           </Typography>
@@ -54,16 +61,16 @@ export default function SmsConsent() {
             <ListItem sx={{ py: 0.5, px: 0 }}>
               <Typography variant='body1'>
                 Privacy Policy:{' '}
-                <Link component={NextLink} href='/privacy' color='primary'>
-                  https://speakwide.com/privacy
+                <Link component={NextLink} href='/privacy/' color='primary'>
+                  https://speakwide.com/privacy/
                 </Link>
               </Typography>
             </ListItem>
             <ListItem sx={{ py: 0.5, px: 0 }}>
               <Typography variant='body1'>
                 Terms of Service:{' '}
-                <Link component={NextLink} href='/terms' color='primary'>
-                  https://speakwide.com/terms
+                <Link component={NextLink} href='/terms/' color='primary'>
+                  https://speakwide.com/terms/
                 </Link>
               </Typography>
             </ListItem>

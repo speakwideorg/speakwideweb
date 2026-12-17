@@ -60,12 +60,12 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
 
   const [mediaState, setMediaState] = useState({
     hasAudio: true,
-    hasVideo: !isAudio,
+    hasVideo: !isAudio && initialPublishVideo,
   });
 
   const [preflight, setPreflight] = useState<DevicePreviewState>({
     audioOn: initialPublishAudio,
-    videoOn: initialPublishVideo,
+    videoOn: isAudio ? false : initialPublishVideo,
   });
 
   const [videoState, setVideoState] = useState<IVideoSessionState>({
@@ -99,7 +99,8 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
     subscribersRef,
     videoState.subscribers,
     updateSubscribers,
-    error => updateVideoState({ error })
+    error => updateVideoState({ error }),
+    isAudio
   );
 
   const { session, initializeSession, disconnect, isLoadingSession } = useVideoSession(
@@ -108,7 +109,7 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
     handleStreamDestroyed
   );
 
-  const { toggleAudio, toggleVideo } = usePublisher(
+  const { toggleAudio, toggleVideo, cycleCamera } = usePublisher(
     OT,
     session,
     videoState.sessionConnected,
@@ -203,12 +204,38 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
     toggleVideo(videoState.publisher);
   }, [toggleVideo, videoState.publisher]);
 
+  const handleSwitchCamera = useCallback(() => {
+    cycleCamera(videoState.publisher);
+  }, [cycleCamera, videoState.publisher]);
+
   const handleDisconnect = useCallback(() => {
+    const endCallAndExit = () => {
+      disconnect();
+
+      // Try closing the tab/window
+      try {
+        window.close();
+      } catch (err) {
+        console.warn('Window close error:', err);
+      }
+
+      // Fallback redirect to dashboard if window was not closed
+      setTimeout(() => {
+        if (typeof window !== 'undefined') {
+          if (window.location.pathname.startsWith('/interpreter')) {
+            window.location.href = '/interpreter/dashboard';
+          } else {
+            window.location.href = '/user/dashboard';
+          }
+        }
+      }, 150);
+    };
+
     if (username && videoState.connected) {
       sendSystemMessage(`${username} left the session`);
-      setTimeout(() => disconnect(), 100);
+      setTimeout(endCallAndExit, 100);
     } else {
-      disconnect();
+      endCallAndExit();
     }
   }, [username, videoState.connected, sendSystemMessage, disconnect]);
 
@@ -309,6 +336,7 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
             <VideoControls
               onToggleAudio={handleToggleAudio}
               onToggleVideo={handleToggleVideo}
+              onSwitchCamera={handleSwitchCamera}
               onDisconnect={handleDisconnect}
               toggleChat={toggleChat}
               unreadChatCount={memoizedUnreadCount}
@@ -334,6 +362,7 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
                 publisherContainerId={publisherContainerId.current}
                 endTime={sessionTime.end}
                 sessionData={sessionData}
+                isAudio={isAudio}
               />
             </Grid>
 

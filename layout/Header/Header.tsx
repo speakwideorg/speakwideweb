@@ -1,9 +1,8 @@
 import { storageKeys } from '@/config/constants';
 import { useAppDispatch } from '@/hooks/redux/useAppDispatch';
 import assest from '@/json/assest';
-import { stopNotifications } from '@/lib/fcm-helpers';
+import { performAppLogout } from '@/lib/functions/logout.lib';
 import { getCookie } from '@/lib/functions/storage.lib';
-import { logout } from '@/redux-toolkit/slices/userSlice';
 import { HeaderWrap } from '@/styles/StyledComponents/HeaderWrapper';
 import { Button, Container } from '@mui/material';
 import AppBar from '@mui/material/AppBar';
@@ -46,9 +45,7 @@ export default function Header({ fixedHeader }: headerProps) {
           {isLoggedIn && (
             <Button
               onClick={async () => {
-                const token = getCookie(storageKeys.cookies.fcmToken);
-                if (token) await stopNotifications();
-                dispatch(logout());
+                await performAppLogout(dispatch);
               }}
             >
               Logout

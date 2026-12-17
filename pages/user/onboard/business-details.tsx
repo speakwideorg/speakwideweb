@@ -11,6 +11,7 @@ import { AuthContent } from '@/styles/StyledComponents/AuthWrapperStyled';
 import InputFieldCommon from '@/ui/CommonInput/CommonInput';
 import CustomSelect from '@/ui/CustomSelect/CustomSelect';
 import PhoneIcon2 from '@/ui/Icons/PhoneIcon2';
+import AddressAutocomplete from '@/components/common/AddressAutocomplete';
 import { PhoneInputCommon } from '@/ui/PhoneInput';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Grid2, MenuItem, Typography } from '@mui/material';
@@ -52,7 +53,7 @@ export default function BusinessDetails() {
       value: item._id,
     })) || [];
 
-  const { control, handleSubmit, trigger } = useForm<BusinessDetailsFormData>({
+  const { control, handleSubmit, trigger, setValue } = useForm<BusinessDetailsFormData>({
     resolver: yupResolver(businessDetailsSchema),
     defaultValues: {
       businessLogo: undefined,
@@ -230,10 +231,17 @@ export default function BusinessDetails() {
                 name='streetAddress'
                 control={control}
                 render={({ field, fieldState: { error } }) => (
-                  <InputFieldCommon
-                    {...field}
+                  <AddressAutocomplete
                     labelName='Street Address'
                     placeholder='Enter address'
+                    value={field.value}
+                    onChange={field.onChange}
+                    onAddressSelect={addrData => {
+                      field.onChange(addrData.address);
+                      if (addrData.city) setValue('city', addrData.city);
+                      if (addrData.state) setValue('state', addrData.state);
+                      if (addrData.zip) setValue('zipCode', addrData.zip);
+                    }}
                     error={!!error}
                     helperText={error?.message}
                   />

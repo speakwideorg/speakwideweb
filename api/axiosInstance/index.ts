@@ -1,3 +1,4 @@
+import { isCaptchaChallenge } from '@/lib/functions/recaptcha.lib';
 import { storageKeys } from '@/config/constants';
 import { globalCatchError } from '@/lib/functions/_helpers.lib';
 import { BaseApiResponse } from '@/typescript/interface/common.interface';
@@ -15,10 +16,13 @@ axiosInstance.interceptors.request.use(config => {
   const token = cookies[storageKeys.cookies.jwtToken];
   const onboardToken = cookies[storageKeys.cookies.onBoardToken];
 
-  if (token && !!config.headers) {
-    config.headers['x-access-token'] = `${token}`;
-  } else if (onboardToken && !!config.headers) {
-    config.headers['x-access-token'] = `${onboardToken}`;
+  if (config.headers) {
+    config.headers['ngrok-skip-browser-warning'] = 'true';
+    if (token) {
+      config.headers['x-access-token'] = `${token}`;
+    } else if (onboardToken) {
+      config.headers['x-access-token'] = `${onboardToken}`;
+    }
   }
 
   return config;
@@ -31,39 +35,24 @@ axiosInstance.interceptors.response.use(
     return res;
   },
   async (error: AxiosError<BaseApiResponse>) => {
-    globalCatchError(error);
+    if (error.response?.status === 401 && !error.config?.headers?.['x-skip-401-redirect']) {
+      const isAuthRoute =
+        typeof window !== 'undefined' && window.location.pathname.startsWith('/auth');
+      const hadTokenHeader = Boolean(error.config?.headers?.['x-access-token']);
 
-    // const { data, status, config } = error.response!;
-    // const originalRequest = error.config;
+      if (hadTokenHeader || !isAuthRoute) {
+        if (typeof window !== 'undefined' && window.location.pathname !== '/logout') {
+          window.location.href = '/logout';
+        }
+        return Promise.reject(error);
+      }
+    }
 
-    // if (error.response.status === 401 && !originalRequest._retry) {
-    //   originalRequest._retry = true;
-    //   const access_token = await refreshAccessToken();
-    //   setCookieClient("token", access_token?.token);
-    //   axios.defaults.headers.common["x-access-token"] = access_token?.token;
-    //   return axiosInstance(originalRequest);
-    // }
+    if (!isCaptchaChallenge(error) && !error.config?.headers?.['x-suppress-toast']) {
+      globalCatchError(error);
+    }
 
     return Promise.reject(error);
-
-    // switch (status) {
-    //   case 400:
-    //     console.error(data);
-    //     break;
-
-    //   case 401:
-    //     console.error("unauthorized");
-    //     break;
-
-    //   case 404:
-    //     console.error("/not-found");
-    //     break;
-
-    //   case 500:
-    //     console.error("/server-error");
-    //     break;
-    // }
-    // return Promise.reject(error);
   }
 );
 

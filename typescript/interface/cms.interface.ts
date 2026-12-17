@@ -4,6 +4,7 @@ export interface ILangListres extends BaseApiResponse {
   data: {
     _id: string;
     language_display_name: string;
+    isDefaultAtSignup?: boolean;
   }[];
 }
 

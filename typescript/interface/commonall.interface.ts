@@ -23,6 +23,7 @@ export interface IDynamicTabsProps {
   tabs: ITabData[];
   className?: string;
   onTabChange?: (index: number) => void;
+  activeTab?: number;
 }
 
 export interface ITabPanelProps {

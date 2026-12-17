@@ -16,14 +16,12 @@ export const useDownload = (): UseDownloadReturn => {
     setIsDownloading(true);
     setError(null);
 
+    const cleanFilename = filename || url.split('/').pop() || 'download';
+
     try {
       const response = await fetch(url);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      if (!response.url.includes('/uploads')) {
-        throw new Error('Cannot download file from this source');
       }
 
       const blob = await response.blob();
@@ -31,22 +29,24 @@ export const useDownload = (): UseDownloadReturn => {
 
       const a = document.createElement('a');
       a.href = blobUrl;
-      a.download = filename || url.split('/').pop() || 'download';
+      a.download = cleanFilename;
 
       document.body.appendChild(a);
       a.click();
       a.remove();
 
-      // Clean up
       window.URL.revokeObjectURL(blobUrl);
-
-      // Show success toast
       toast.success('File Downloaded');
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Download failed';
-      console.error('Download failed:', error);
-      setError(errorMessage);
-      toast.error(errorMessage);
+      console.warn('Direct fetch download failed, fallback to new tab:', error);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = cleanFilename;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     } finally {
       setIsDownloading(false);
     }

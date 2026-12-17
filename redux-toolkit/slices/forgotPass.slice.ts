@@ -1,15 +1,22 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-const initialState = {
+export interface IForgotPassState {
+  token: string;
+  role: string;
+}
+
+const initialState: IForgotPassState = {
   token: '',
+  role: '',
 };
 
 export const forgotPassTokenSlice = createSlice({
   name: 'forgotPassTokenSlice',
   initialState,
   reducers: {
-    setForgotPassToken: (state, { payload }: { payload: string }) => {
-      state.token = payload;
+    setForgotPassToken: (state, { payload }: { payload: { token: string; role: string } }) => {
+      state.token = payload.token;
+      state.role = payload.role;
     },
   },
 });

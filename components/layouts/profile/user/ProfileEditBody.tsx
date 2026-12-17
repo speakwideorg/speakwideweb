@@ -15,6 +15,7 @@ import ProfileDetailsIcon from '@/ui/Icons/ProfileDetailsIcon';
 import { PhoneInputCommon } from '@/ui/PhoneInput';
 import { yupResolver } from '@hookform/resolvers/yup';
 import {
+  Alert,
   Box,
   CircularProgress,
   Grid2,
@@ -25,18 +26,19 @@ import {
 } from '@mui/material';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import * as yup from 'yup';
 import ButtonCommon from '../../common/ButtonCommon';
 import FileUploadSingleEdit from '../../common/FileUploadSingleEdit';
+import AddressAutocomplete from '@/components/common/AddressAutocomplete';
 
 // Infer the type from schema to ensure consistency
-type IFormData = yup.InferType<typeof userProfileEditSchema>;
+type TFormData = yup.InferType<typeof userProfileEditSchema>;
 
 // Reusable function to create form data object from user data
-const createFormDataFromUser = (userData: IUser | null): IFormData => {
+const createFormDataFromUser = (userData: IUser | null): TFormData => {
   return {
     full_name: userData?.full_name || '',
     email: userData?.email || '',
@@ -57,7 +59,7 @@ const createFormDataFromUser = (userData: IUser | null): IFormData => {
 };
 
 // Default form values
-const defaultFormValues: IFormData = {
+const defaultFormValues: TFormData = {
   full_name: '',
   email: '',
   phone: '',
@@ -77,6 +79,7 @@ const defaultFormValues: IFormData = {
 
 function ProfileEditBody() {
   const { userData, isUserLoading, invalidateUserData } = useUserData();
+  const hasInitializedRef = useRef(false);
 
   const router = useRouter();
 
@@ -100,20 +103,21 @@ function ProfileEditBody() {
       value: item._id,
     })) || [];
 
-  const { control, handleSubmit, reset, setValue } = useForm<IFormData>({
+  const { control, handleSubmit, reset, setValue } = useForm<TFormData>({
     resolver: yupResolver(userProfileEditSchema),
     defaultValues: defaultFormValues,
   });
 
-  // Set form values when userData is loaded
+  // Set form values when userData is loaded (only once on load)
   useEffect(() => {
-    if (userData) {
+    if (userData && !hasInitializedRef.current) {
+      hasInitializedRef.current = true;
       const formData = createFormDataFromUser(userData);
       reset(formData);
     }
   }, [userData, reset]);
 
-  const onSubmit = async (data: IFormData) => {
+  const onSubmit = async (data: TFormData) => {
     const formData = new FormData();
 
     formData.append('full_name', data.full_name);
@@ -152,8 +156,15 @@ function ProfileEditBody() {
     );
   }
 
+  const isSsoUser = Boolean(userData?.isSsoLoggedIn);
+
   return (
     <Box pt={6}>
+      {isSsoUser && (
+        <Alert severity='info' sx={{ mb: 3, borderRadius: 2, fontWeight: 600 }}>
+          Your account information is managed by your workspace.
+        </Alert>
+      )}
       <form onSubmit={handleSubmit(onSubmit)}>
         <Box className='form-box'>
           <Grid2 container spacing={'15px'}>
@@ -189,8 +200,10 @@ function ProfileEditBody() {
                         }}
                         supportedFileText='PNG, JPEG, PDF files up to 2MB'
                         accept='image/png, image/jpeg, application/pdf'
+                        disabled={isSsoUser}
                         error={error?.message}
                         onChange={data => {
+                          if (isSsoUser) return;
                           if (data.newFile) {
                             // Set new file
                             setValue('businessLogo', data.newFile);
@@ -220,8 +233,10 @@ function ProfileEditBody() {
                   render={({ field, fieldState: { error } }) => (
                     <InputFieldCommon
                       {...field}
+                      value={field.value || ''}
                       placeholder='Enter your full name'
                       className='input-field'
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
                     />
@@ -300,6 +315,7 @@ function ProfileEditBody() {
                       value={field.value || ''}
                       placeholder='Enter business name'
                       className='input-field'
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
                     />
@@ -320,7 +336,7 @@ function ProfileEditBody() {
                       onChange={field.onChange}
                       labelName='Business Phone Number'
                       placeholder='Enter your phone number'
-                      // defaultCountry='in'
+                      disabled={isSsoUser}
                       error={!!error?.message}
                       helperText={error?.message}
                       fullWidth
@@ -344,6 +360,7 @@ function ProfileEditBody() {
                       value={field.value || ''}
                       placeholder='Enter business email'
                       className='input-field'
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
                     />
@@ -365,6 +382,7 @@ function ProfileEditBody() {
                       value={field.value || ''}
                       placeholder='Enter representative name'
                       className='input-field'
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
                     />
@@ -386,6 +404,7 @@ function ProfileEditBody() {
                       value={field.value || ''}
                       placeholder='Enter representative title'
                       className='input-field'
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
                     />
@@ -407,6 +426,7 @@ function ProfileEditBody() {
                       value={field.value || ''}
                       placeholder='Enter website url'
                       className='input-field'
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
                     />
@@ -428,6 +448,7 @@ function ProfileEditBody() {
                       value={field.value}
                       labelName=''
                       initialvalue='Select business sector'
+                      disabled={isSsoUser}
                       errorText={error?.message}
                     >
                       {businessList.map(item => (
@@ -469,6 +490,7 @@ function ProfileEditBody() {
                       type='text'
                       placeholder='Enter zip code'
                       className='input-field'
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
                     />
@@ -490,6 +512,7 @@ function ProfileEditBody() {
                       value={field.value || ''}
                       placeholder='Enter city'
                       className='input-field'
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
                     />
@@ -511,6 +534,7 @@ function ProfileEditBody() {
                       value={field.value || ''}
                       placeholder='Select state'
                       className='input-field'
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
                     />
@@ -527,13 +551,20 @@ function ProfileEditBody() {
                   name='street'
                   control={control}
                   render={({ field, fieldState: { error } }) => (
-                    <InputFieldCommon
-                      {...field}
-                      value={field.value || ''}
+                    <AddressAutocomplete
                       placeholder='Enter street address'
-                      className='input-field'
+                      value={field.value || ''}
+                      onChange={field.onChange}
+                      onAddressSelect={addrData => {
+                        field.onChange(addrData.address);
+                        if (addrData.city) setValue('city', addrData.city);
+                        if (addrData.state) setValue('state', addrData.state);
+                        if (addrData.zip) setValue('zipcode', addrData.zip);
+                      }}
+                      disabled={isSsoUser}
                       error={!!error}
                       helperText={error?.message}
+                      className='input-field'
                     />
                   )}
                 />
@@ -542,36 +573,38 @@ function ProfileEditBody() {
           </Grid2>
         </Box>
 
-        <Stack
-          direction={'row'}
-          alignItems={'center'}
-          flexWrap={'wrap'}
-          spacing={4}
-          pt={4}
-          className='btn-stack'
-        >
-          <ButtonCommon
-            disableRipple
-            variant='outlined'
-            aria-label='Discard'
-            className='discard-btn'
-            onClick={onDiscard}
-            type='button'
-            disabled={profileUpdateMutation.isPending}
+        {!isSsoUser && (
+          <Stack
+            direction={'row'}
+            alignItems={'center'}
+            flexWrap={'wrap'}
+            spacing={4}
+            pt={4}
+            className='btn-stack'
           >
-            Discard
-          </ButtonCommon>
-          <ButtonCommon
-            disableRipple
-            variant='contained'
-            aria-label='Save'
-            className='save-btn'
-            type='submit'
-            isLoading={profileUpdateMutation.isPending}
-          >
-            Save
-          </ButtonCommon>
-        </Stack>
+            <ButtonCommon
+              disableRipple
+              variant='outlined'
+              aria-label='Discard'
+              className='discard-btn'
+              onClick={onDiscard}
+              type='button'
+              disabled={profileUpdateMutation.isPending}
+            >
+              Discard
+            </ButtonCommon>
+            <ButtonCommon
+              disableRipple
+              variant='contained'
+              aria-label='Save'
+              className='save-btn'
+              type='submit'
+              isLoading={profileUpdateMutation.isPending}
+            >
+              Save
+            </ButtonCommon>
+          </Stack>
+        )}
       </form>
     </Box>
   );

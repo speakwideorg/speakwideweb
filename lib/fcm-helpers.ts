@@ -6,65 +6,81 @@ import { messaging } from './firebase';
 import { getCookie } from './functions/storage.lib';
 
 // Request notification permission and get FCM token
-export const requestNotificationPermission = async () => {
+export const requestNotificationPermission = async (forceRefresh: boolean = false) => {
   try {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      return null;
+    }
+
     const permission = await Notification.requestPermission();
 
     if (permission !== 'granted') {
-      console.warn('***Notification permission denied');
       return null;
     }
 
     const messagingInstance = await messaging();
-    if (!messagingInstance) return null;
-
-    // Get cached token from cookie
-    const cachedToken = getCookie(storageKeys.cookies.fcmToken);
-    if (cachedToken) {
-      console.warn('***Using cached FCM Token:', cachedToken);
-      return cachedToken;
+    if (!messagingInstance) {
+      return null;
     }
 
-    // ✅ Avoid duplicate registration if SW already controls the page
-    if (navigator.serviceWorker.controller) {
-      console.warn('***SW already controlling the page — skip registration');
+    if (forceRefresh) {
+      clearFCMToken();
     } else {
-      const existingReg = await navigator.serviceWorker.getRegistration(
-        '/firebase-messaging-sw.js'
-      );
-      if (!existingReg) {
-        await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
-        console.warn('***Service worker registered');
-      } else {
-        console.warn('***Service worker already registered');
+      // Get cached token from cookie
+      const cachedToken = getCookie(storageKeys.cookies.fcmToken);
+      if (
+        cachedToken &&
+        cachedToken !== 'undefined' &&
+        cachedToken !== 'null' &&
+        cachedToken.trim() !== ''
+      ) {
+        return cachedToken;
       }
     }
 
-    // Wait for the active SW
+    const swParams = new URLSearchParams({
+      apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
+      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
+      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
+      storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
+      messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
+      appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '',
+    }).toString();
+    const swUrl = `/firebase-messaging-sw.js?${swParams}`;
+
+    let registration = await navigator.serviceWorker.getRegistration('/');
+    if (!registration) {
+      registration = await navigator.serviceWorker.register(swUrl, { scope: '/' });
+    }
+
     const readyRegistration = await navigator.serviceWorker.ready;
-    console.warn('***Service worker ready');
 
-    // Get FCM token
-    const token = await getToken(messagingInstance, {
-      vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
-      serviceWorkerRegistration: readyRegistration,
-    });
+    let token = '';
+    try {
+      token = await getToken(messagingInstance, {
+        vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+        serviceWorkerRegistration: readyRegistration,
+      });
+    } catch {
+      token = await getToken(messagingInstance, {
+        vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+      });
+    }
 
-    console.warn('***FCM Token generated:', token);
+    if (token) {
+      sendTokenToBackend(token);
 
-    sendTokenToBackend(token);
-
-    // Cache the token in cookie with 30 days expiry
-    const maxAge = 30 * 24 * 60 * 60; // 30 days
-    setCookie(null, storageKeys.cookies.fcmToken, token, {
-      maxAge,
-      path: '/',
-      sameSite: 'strict',
-    });
+      const maxAge = 30 * 24 * 60 * 60; // 30 days
+      setCookie(null, storageKeys.cookies.fcmToken, token, {
+        maxAge,
+        path: '/',
+        sameSite: 'strict',
+      });
+    }
 
     return token;
   } catch (error) {
-    console.error('***Error getting FCM token:', error);
+    console.error('❌ [FCM] Error getting FCM token:', error);
     return null;
   }
 };
@@ -77,7 +93,6 @@ export const sendTokenToBackend = async (token: string) => {
       const data = await subscribeFCMApi({
         token: token,
       });
-      console.warn('***Successfully subscribed to topics:', data);
       return { success: true, data };
     }
   } catch (error: any) {
@@ -104,11 +119,9 @@ export const unsubscribeFromBackend = async (token: string, topics: string[]) =>
 
     if (response.ok) {
       const data = await response.json();
-      console.warn('***Successfully unsubscribed from topics:', data);
       return { success: true, data };
     } else {
       const error = await response.json();
-      console.error('***Failed to unsubscribe from topics:', error);
       return { success: false, error };
     }
   } catch (error) {
@@ -122,21 +135,20 @@ export const stopNotifications = async () => {
   try {
     const messagingInstance = await messaging();
     if (!messagingInstance) {
-      console.warn('***Messaging instance not available');
       return { success: false, error: 'Messaging not initialized' };
     }
 
     // Delete the FCM token
     const deleted = await deleteToken(messagingInstance);
+    clearFCMToken();
 
     if (deleted) {
-      clearFCMToken();
-
       return { success: true };
     }
 
     return { success: false, error: 'Failed to delete token' };
   } catch (error) {
+    clearFCMToken();
     console.error('***Error stopping notifications:', error);
     return { success: false, error };
   }
@@ -151,7 +163,6 @@ export const revokeNotificationPermission = async () => {
 
     await stopNotifications();
 
-    console.warn('***Notification state cleared. User must revoke permission in browser settings.');
     return {
       success: true,
       message:
@@ -166,7 +177,6 @@ export const revokeNotificationPermission = async () => {
 // Optional: Call this when user logs out to clear the token
 export const clearFCMToken = () => {
   destroyCookie(null, storageKeys.cookies.fcmToken, { path: '/' });
-  console.warn('***FCM token cleared from cookies');
 };
 
 // Optional: Force refresh the token (useful for debugging)

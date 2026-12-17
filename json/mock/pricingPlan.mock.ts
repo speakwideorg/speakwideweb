@@ -2,8 +2,9 @@ export const pricingPlanContent = [
   {
     name: 'Bronze',
     trial: '7 days',
-    price: '$49',
-    priceDetails: '/month',
+    isFree: true,
+    price: '$0',
+    priceDetails: '',
     plansFeature: [
       {
         name: 'Users: 1',

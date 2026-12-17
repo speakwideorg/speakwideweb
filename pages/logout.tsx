@@ -1,8 +1,5 @@
-import { storageKeys } from '@/config/constants';
 import { useAppDispatch } from '@/hooks/redux/useAppDispatch';
-import { stopNotifications } from '@/lib/fcm-helpers';
-import { getCookie } from '@/lib/functions/storage.lib';
-import { logout } from '@/redux-toolkit/slices/userSlice';
+import { performAppLogout } from '@/lib/functions/logout.lib';
 import { Box, CircularProgress } from '@mui/material';
 import { useEffect } from 'react';
 import toast from 'react-hot-toast';
@@ -12,9 +9,7 @@ function Logout() {
 
   const handleLogout = async () => {
     try {
-      const token = getCookie(storageKeys.cookies.fcmToken);
-      if (token) await stopNotifications();
-      dispatch(logout());
+      await performAppLogout(dispatch);
       toast.success('Logged out successfully!');
     } catch (err) {
       console.error('Logout error:', err);

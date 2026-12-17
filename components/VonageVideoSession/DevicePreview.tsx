@@ -4,7 +4,7 @@ import MicOffIcon from '@mui/icons-material/MicOff';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff';
 import { Box, Button, Stack, Typography } from '@mui/material';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface DevicePreviewState {
   audioOn: boolean;
@@ -17,6 +17,7 @@ interface DevicePreviewProps {
   onChange?: (state: DevicePreviewState) => void;
   videoHeight?: number | string;
   isAudio: boolean;
+  isLoadingSession?: boolean;
 }
 
 const DevicePreview: React.FC<DevicePreviewProps> = ({
@@ -25,6 +26,7 @@ const DevicePreview: React.FC<DevicePreviewProps> = ({
   onChange,
   videoHeight = 'auto',
   isAudio,
+  isLoadingSession,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -33,38 +35,54 @@ const DevicePreview: React.FC<DevicePreviewProps> = ({
   const [videoOn, setVideoOn] = useState(initialVideoOn);
   const [error, setError] = useState<string>('');
 
+  const stopPreviewTracks = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isLoadingSession) {
+      stopPreviewTracks();
+    }
+  }, [isLoadingSession, stopPreviewTracks]);
+
   useEffect(() => {
     let mounted = true;
     const start = async () => {
       try {
+        if (isAudio || isLoadingSession) return;
         const stream = await navigator.mediaDevices.getUserMedia({
-          audio: true, // always request, then toggle track.enabled
+          audio: false,
           video: true,
         });
         if (!mounted) return;
         streamRef.current = stream;
 
-        // apply current toggles
-        stream.getAudioTracks().forEach(t => (t.enabled = audioOn));
         stream.getVideoTracks().forEach(t => (t.enabled = videoOn));
 
         if (videoRef.current) {
+          videoRef.current.muted = true;
+          videoRef.current.volume = 0;
           videoRef.current.srcObject = stream;
           await videoRef.current.play().catch(() => {});
         }
       } catch (err: any) {
         if (!mounted) return;
-        setError(err?.message || 'Failed to access camera/microphone');
+        setError(err?.message || 'Failed to access camera');
       }
     };
     start();
 
     return () => {
       mounted = false;
-      streamRef.current?.getTracks().forEach(t => t.stop());
-      streamRef.current = null;
+      stopPreviewTracks();
     };
-  }, []); // one-time init
+  }, [isAudio, isLoadingSession, stopPreviewTracks]);
 
   useEffect(() => {
     onChange?.({ audioOn, videoOn });
@@ -77,25 +95,27 @@ const DevicePreview: React.FC<DevicePreviewProps> = ({
 
   return (
     <Box sx={{ width: '100%' }}>
-      <Box
-        sx={{
-          width: '100%',
-          aspectRatio: '16/9',
-          backgroundColor: 'grey.900',
-          borderRadius: 2,
-          overflow: 'hidden',
-          mb: 1.5,
-        }}
-      >
-        <video
-          ref={videoRef}
-          muted
-          playsInline
-          style={{ width: '100%', height: videoHeight, objectFit: 'cover' }}
-        />
-      </Box>
+      {!isAudio && (
+        <Box
+          sx={{
+            width: '100%',
+            aspectRatio: '16/9',
+            backgroundColor: 'grey.900',
+            borderRadius: 2,
+            overflow: 'hidden',
+            mb: 1.5,
+          }}
+        >
+          <video
+            ref={videoRef}
+            muted
+            playsInline
+            style={{ width: '100%', height: videoHeight, objectFit: 'cover' }}
+          />
+        </Box>
+      )}
 
-      {error ? (
+      {error && !isAudio ? (
         <Typography variant='body2' color='error'>
           {error}
         </Typography>
@@ -110,16 +130,17 @@ const DevicePreview: React.FC<DevicePreviewProps> = ({
           >
             {audioOn ? 'Mic On' : 'Mic Off'}
           </Button>
-          <Button
-            variant='contained'
-            color={videoOn ? 'success' : 'error'}
-            disabled={isAudio}
-            startIcon={videoOn ? <VideocamIcon /> : <VideocamOffIcon />}
-            onClick={() => setVideoOn(v => !v)}
-            sx={{ textTransform: 'none' }}
-          >
-            {videoOn ? 'Camera On' : 'Camera Off'}
-          </Button>
+          {!isAudio && (
+            <Button
+              variant='contained'
+              color={videoOn ? 'success' : 'error'}
+              startIcon={videoOn ? <VideocamIcon /> : <VideocamOffIcon />}
+              onClick={() => setVideoOn(v => !v)}
+              sx={{ textTransform: 'none' }}
+            >
+              {videoOn ? 'Camera On' : 'Camera Off'}
+            </Button>
+          )}
         </Stack>
       )}
     </Box>

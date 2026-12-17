@@ -7,17 +7,14 @@ export const useSubscribers = (
   subscribersRef: React.RefObject<HTMLDivElement | null>, // FIXED: Allow null
   subscribers: ISubscriber[],
   onSubscribersChange: (updateFn: (prev: ISubscriber[]) => ISubscriber[]) => void,
-  onError: (error: string) => void
+  onError: (error: string) => void,
+  isAudio: boolean = false
 ) => {
   const pendingStreamsRef = useRef<any[]>([]);
 
   const subscribeToStreamNow = useCallback(
     (stream: any, session: any, currentSubscribers: ISubscriber[]) => {
-      // console.log('=== SUBSCRIBING TO STREAM NOW ===');
-      // console.log('Stream ID:', stream.streamId);
-
       if (!subscribersRef.current) {
-        // console.log('subscribersRef still not ready');
         return;
       }
 
@@ -25,7 +22,6 @@ export const useSubscribers = (
         (sub: ISubscriber) => sub.streamId === stream.streamId
       );
       if (existingSubscriber) {
-        // console.log('Already subscribed to stream:', stream.streamId);
         return;
       }
 
@@ -33,19 +29,19 @@ export const useSubscribers = (
       const subscriberId = `subscriber-${stream.streamId}`;
       subscriberContainer.id = subscriberId;
       subscriberContainer.style.cssText = `
-        width: 600px;
-        height: 450px;
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
         background-color: #000;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        margin-bottom: 10px;
+        border: none;
+        border-radius: 8px;
         overflow: hidden;
-        position: relative;
         display: block;
       `;
 
       subscribersRef.current.appendChild(subscriberContainer);
-      // console.log('Appended container to subscribers ref');
 
       const subscriber = session.subscribe(
         stream,
@@ -55,23 +51,53 @@ export const useSubscribers = (
           width: '100%',
           height: '100%',
           fitMode: 'contain',
+          subscribeToAudio: true,
+          subscribeToVideo: !isAudio,
+          preferredResolution: { width: 640, height: 480 },
+          preferredFrameRate: 15,
         },
         (err: any) => {
           if (err) {
-            console.error('Subscription error:', err);
+            console.warn('Subscription callback error:', err);
+
+            // Handle subscription OT_TIMEOUT gracefully on iOS Safari/mobile
+            if (err.name === 'OT_TIMEOUT' || err.code === 1500 || /timeout/i.test(err?.message)) {
+              console.warn(
+                'Subscription timed out. Requesting low resolution stream for iOS Safari...'
+              );
+              try {
+                if (subscriber && typeof subscriber.setPreferredResolution === 'function') {
+                  subscriber.setPreferredResolution({ width: 320, height: 240 });
+                  subscriber.setPreferredFrameRate(15);
+                  subscriber.subscribeToVideo(true);
+                }
+              } catch (err) {
+                console.warn('setPreferredResolution fallback error:', err);
+              }
+
+              onSubscribersChange((prev: ISubscriber[]) => {
+                const alreadyExists = prev.some(
+                  (sub: ISubscriber) => sub.streamId === stream.streamId
+                );
+                if (alreadyExists) return prev;
+                return [
+                  ...prev,
+                  { subscriber, container: subscriberContainer, streamId: stream.streamId },
+                ];
+              });
+              return;
+            }
+
             onError(`Subscription error: ${err?.message || 'Unknown error'}`);
             if (subscriberContainer.parentNode) {
               subscriberContainer.parentNode.removeChild(subscriberContainer);
             }
           } else {
-            // console.log('Successfully subscribed to stream:', stream.streamId);
-
             onSubscribersChange((prev: ISubscriber[]) => {
               const alreadyExists = prev.some(
                 (sub: ISubscriber) => sub.streamId === stream.streamId
               );
               if (alreadyExists) {
-                // console.log('Duplicate subscriber prevented:', stream.streamId);
                 if (subscriberContainer.parentNode) {
                   subscriberContainer.parentNode.removeChild(subscriberContainer);
                 }
@@ -90,6 +116,29 @@ export const useSubscribers = (
           }
         }
       );
+
+      subscriber.on('error', (err: any) => {
+        console.warn('Subscriber error event:', err);
+        if (err?.name === 'OT_TIMEOUT' || /timeout/i.test(err?.message)) {
+          try {
+            if (subscriber && typeof subscriber.subscribeToVideo === 'function') {
+              subscriber.subscribeToVideo(false);
+            }
+          } catch (err) {
+            console.warn('Subscriber error video fallback error:', err);
+          }
+        }
+      });
+
+      subscriber.on('videoElementCreated', (event: any) => {
+        if (event.element) {
+          event.element.style.width = '100%';
+          event.element.style.height = '100%';
+          event.element.style.objectFit = 'contain';
+          event.element.setAttribute('playsinline', 'true');
+          event.element.setAttribute('webkit-playsinline', 'true');
+        }
+      });
     },
     [subscribersRef, onSubscribersChange, onError]
   );
@@ -123,7 +172,7 @@ export const useSubscribers = (
         subscribeToStreamNow(stream, session, subscribers);
       });
     }
-  }, [connected, subscribeToStreamNow, subscribers]);
+  }, [connected, subscribeToStreamNow, subscribers, subscribersRef]);
 
   const handleStreamDestroyed = useCallback(
     (event: any) => {

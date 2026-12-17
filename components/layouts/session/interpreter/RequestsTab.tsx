@@ -55,7 +55,7 @@ const RequestsTab = () => {
   return (
     <TabsWrapperPaper>
       <TableContainer
-        id='scrollableDiv'
+        id='scrollableDivRequests'
         sx={{
           maxHeight: 'calc(100vh - 350px)',
           overflow: 'auto',
@@ -80,7 +80,7 @@ const RequestsTab = () => {
               </Box>
             ) : null
           }
-          scrollableTarget='scrollableDiv'
+          scrollableTarget='scrollableDivRequests'
         >
           <Table>
             <TableHead>

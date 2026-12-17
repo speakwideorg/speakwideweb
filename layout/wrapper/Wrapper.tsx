@@ -6,13 +6,20 @@ import CircularProgress from '@mui/material/CircularProgress';
 import React from 'react';
 import Header from '../Header/Header';
 
-interface wrapperProps {
+interface IWrapperProps {
   children: React.ReactNode;
   isFixedHeader?: boolean;
+  hideHeader?: boolean;
+  title?: string;
+  description?: string;
+  canonical?: string;
+  url?: string;
+  image?: string;
+  noindex?: boolean;
 }
 
-const Wrapper = (props: wrapperProps) => {
-  const { children } = props;
+const Wrapper = (props: IWrapperProps) => {
+  const { children, title, description, canonical, url, image, noindex } = props;
 
   const [open, setOpen] = React.useState(false);
   const handleClose = () => {
@@ -23,8 +30,17 @@ const Wrapper = (props: wrapperProps) => {
 
   return (
     <>
-      <Seo title={'Home page'} canonical='' description='' url='' image='' />
-      <Header fixedHeader={props.isFixedHeader} />
+      {title && (
+        <Seo
+          title={title}
+          canonical={canonical ?? ''}
+          description={description ?? ''}
+          url={url ?? ''}
+          image={image ?? ''}
+          noindex={noindex}
+        />
+      )}
+      {!props.hideHeader && <Header fixedHeader={props.isFixedHeader} />}
 
       <Box className='body_content'>{children}</Box>
 

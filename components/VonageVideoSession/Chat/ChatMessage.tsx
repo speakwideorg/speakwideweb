@@ -20,7 +20,7 @@ import {
 } from '@mui/material';
 import React from 'react';
 
-interface ChatMessageProps {
+interface IChatMessageProps {
   message: IChatMessage;
   currentConnectionId?: string;
   username: string;
@@ -33,7 +33,7 @@ interface IFileData {
   downloadUrl: string;
 }
 
-export const ChatMessage: React.FC<ChatMessageProps> = ({ message, username }) => {
+export const ChatMessage: React.FC<IChatMessageProps> = ({ message, username }) => {
   const theme = useTheme();
   const isXSmall = useMediaQuery(theme.breakpoints.down(480));
 
@@ -230,10 +230,11 @@ const FileMessageContent: React.FC<{
 
   const handleDownload = () => {
     if (fileData && !isDownloading) {
-      downloadFile(
-        `${baseUrlMedia}/${fileData.downloadUrl}/${fileData.fileName}`,
-        fileData.fileName
-      );
+      const cleanBase = (baseUrlMedia || '').replace(/\/+$/, '');
+      const fullPath = `${fileData.downloadUrl}/${fileData.fileName}`
+        .replace(/\/+/g, '/')
+        .replace(/^\/+/, '');
+      downloadFile(`${cleanBase}/${fullPath}`, fileData.fileName);
     }
   };
 
@@ -259,6 +260,16 @@ const FileMessageContent: React.FC<{
     );
   }
 
+  const cleanBase = (baseUrlMedia || '').replace(/\/+$/, '');
+  const fullPath = fileData
+    ? `${fileData.downloadUrl}/${fileData.fileName}`.replace(/\/+/g, '/').replace(/^\/+/, '')
+    : '';
+  const fileUrl = `${cleanBase}/${fullPath}`;
+
+  const isImage =
+    fileData?.fileType?.startsWith('image/') ||
+    /\.(png|jpe?g|gif|webp|svg)$/i.test(fileData?.fileName || '');
+
   return (
     <Box
       sx={{
@@ -276,6 +287,24 @@ const FileMessageContent: React.FC<{
         opacity: isDownloading ? 0.8 : 1,
       }}
     >
+      {/* Image Preview if file is an image */}
+      {isImage && fileUrl && (
+        <Box
+          component='img'
+          src={fileUrl}
+          alt={fileData.fileName}
+          sx={{
+            width: '100%',
+            maxHeight: 240,
+            borderRadius: 2,
+            objectFit: 'cover',
+            cursor: 'pointer',
+            mb: 1.5,
+            display: 'block',
+          }}
+          onClick={() => window.open(fileUrl, '_blank')}
+        />
+      )}
       {/* File Info Row */}
       <Box
         sx={{

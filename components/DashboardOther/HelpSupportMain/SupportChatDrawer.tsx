@@ -2,7 +2,7 @@ import { supportChatHistory } from '@/api/functions/dispute.api';
 import { useInterpreterData, useUserData } from '@/hooks/react-query/useVisitor';
 import { useSupportSocket } from '@/hooks/utils/useSupportSocket';
 import { SupportDrawerStyled } from '@/styles/StyledComponents/SupportDrawerStyled';
-import { IChatMsg, IFileAttachment } from '@/typescript/types/chat.types';
+import { IChatMsg, IFileAttachment, ISenderData } from '@/typescript/types/chat.types';
 import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
 import {
   Avatar,
@@ -20,13 +20,13 @@ import { stringAvatar } from '../ChatHistoryMain/ChatHistoryMain';
 import { FileAttachment } from '../DisputCommon/ChatSection/FileAttachment';
 import ChatMessageInput from './SupportChatInput';
 
-interface SupportChatDrawerProps {
+interface ISupportChatDrawerProps {
   open: boolean;
   onClose: () => void;
   roomId: string;
 }
 
-export default function SupportChatDrawer({ open, onClose, roomId }: SupportChatDrawerProps) {
+export default function SupportChatDrawer({ open, onClose, roomId }: ISupportChatDrawerProps) {
   const theme = useTheme();
   const isMd = useMediaQuery(theme.breakpoints.down('md'));
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -37,20 +37,28 @@ export default function SupportChatDrawer({ open, onClose, roomId }: SupportChat
   const senderType = (userData ? 'client' : 'interpreter') as 'client' | 'interpreter';
   const currentUserName = userData?.full_name || interpreterData?.full_name || '';
 
+  const senderData: ISenderData | undefined = userData
+    ? {
+        _id: userData._id,
+        full_name: userData.full_name || '',
+        profile_image: userData.profile_image || '',
+      }
+    : interpreterData
+      ? {
+          _id: interpreterData._id,
+          full_name: interpreterData.full_name || '',
+          profile_image: interpreterData.profile_image || '',
+        }
+      : undefined;
+
   const chatHistoryQuery = useQuery({
-    queryKey: ['support-chat-history', senderType, userId],
+    queryKey: ['support-chat-history', senderType, userId, roomId],
     queryFn: () => supportChatHistory(senderType),
     enabled: Boolean(senderType && userId && open),
     refetchOnMount: true,
+    refetchInterval: open ? 3000 : false,
   });
 
-  // const chatInitiateQuery = useQuery({
-  //   queryKey: ['chat-initiate'],
-  //   queryFn: () => initiateChatApi('interpreter'),
-  // });
-
-  // const roomId = chatHistoryQuery?.data?.data?.room_data?.room_id;
-  // console.log(userId, roomId, '***r');
   const { socket, messages, setMessages } = useSupportSocket(userId, roomId || '');
 
   const supportEmit = 'send_support_message';
@@ -64,7 +72,7 @@ export default function SupportChatDrawer({ open, onClose, roomId }: SupportChat
     if (chatHistoryQuery.data?.data?.docs) {
       const historyMessages: IChatMsg[] = chatHistoryQuery.data.data.docs.map(msg => ({
         _id: msg._id,
-        sender_id: msg.sender_data._id,
+        sender_id: msg.sender_data?._id || '',
         text: msg.text,
         chat_date: new Date(msg.chat_date),
         sender_type: msg.sender_type,
@@ -73,25 +81,57 @@ export default function SupportChatDrawer({ open, onClose, roomId }: SupportChat
         sender_data: msg.sender_data,
       }));
 
-      setMessages(historyMessages);
-    }
-  }, [chatHistoryQuery.data?.data?.docs?.length, setMessages]);
+      setMessages(prev => {
+        if (prev.length === 0) return historyMessages;
 
-  const isLoading = chatHistoryQuery.isPending;
+        const map = new Map<string, IChatMsg>();
+        historyMessages.forEach(m => map.set(m._id, m));
+        prev.forEach(m => {
+          if (!map.has(m._id)) {
+            map.set(m._id, m);
+          }
+        });
+
+        return Array.from(map.values()).sort(
+          (a, b) => new Date(a.chat_date).getTime() - new Date(b.chat_date).getTime()
+        );
+      });
+    }
+  }, [chatHistoryQuery.data, setMessages]);
+
+  const isLoading = chatHistoryQuery.isPending && messages.length === 0;
 
   const handleSendMessage = (text: string, files: IFileAttachment[]) => {
-    if (!socket || !roomId) return;
+    if (!roomId) return;
 
-    const payload = {
-      room_id: roomId,
+    const tempId = `temp-${Date.now()}`;
+    const optimisticMessage: IChatMsg = {
+      _id: tempId,
+      sender_id: userId,
       text,
+      chat_date: new Date(),
       sender_type: senderType,
       chat_type: files.length > 0 ? 'file' : 'text',
       files,
+      sender_data: senderData,
     };
 
-    // console.log('📤 Sending support message:', payload);
-    socket.emit(supportEmit, payload);
+    setMessages(prev => [...prev, optimisticMessage]);
+
+    if (socket) {
+      const payload = {
+        room_id: roomId,
+        text,
+        sender_type: senderType,
+        chat_type: files.length > 0 ? 'file' : 'text',
+        files,
+      };
+      socket.emit(supportEmit, payload);
+    }
+
+    setTimeout(() => {
+      chatHistoryQuery.refetch();
+    }, 1000);
   };
 
   const formatTime = (date: Date) => {

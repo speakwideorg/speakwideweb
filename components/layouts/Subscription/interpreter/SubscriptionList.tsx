@@ -1,3 +1,5 @@
+import { useInterpreterData } from '@/hooks/react-query/useVisitor';
+import { isSubscriptionActiveOrTrial } from '@/lib/functions/_helpers.lib';
 import { subscriptionListInterpreterApi } from '@/api/functions/subscription';
 import PricingCard from '@/components/PricingCard/PricingCard';
 import SectionHeading from '@/components/SectionHeading/SectionHeading';
@@ -12,59 +14,67 @@ interface IProps {
   handelSessionModal: () => void;
 }
 
-interface PricingFeature {
+interface IPricingFeature {
   name: string;
   status: boolean;
 }
 
-interface PricingPlanContent {
+interface IPricingPlanContent {
   name: string;
   trial: string;
   isFree?: boolean;
   price: string;
   priceDetails: string;
-  plansFeature: PricingFeature[];
+  plansFeature: IPricingFeature[];
   id: string;
 }
 
-export function transformPlans(plans: ISubscriptionPlanInter[]): PricingPlanContent[] {
+export function transformPlans(plans: ISubscriptionPlanInter[]): IPricingPlanContent[] {
   return plans.map(plan => {
     const isFree = plan.price === 0;
 
-    // Convert session text
-    const sessionText = !plan?.plans?.no_of_sessions
-      ? plan.plans.isUnlimitedSession
-        ? 'Allowed Number of Sessions: Unlimited'
-        : 'Allowed Number of Sessions: 0'
-      : `Allowed Number of Sessions: ${plan?.plans?.no_of_sessions + ' sessions/month'}`;
+    const sessionCountText =
+      plan?.plans?.isUnlimitedSession || plan?.plans?.no_of_sessions === 0
+        ? 'Sessions: Unlimited'
+        : `Sessions: ${plan?.plans?.no_of_sessions}`;
 
-    // Example mapping rules for Pay Frequency (customize as needed)
-    const payFrequency = isFree ? 'Twice a Month' : 'Weekly';
+    const payFreq = plan?.plans?.pay_frequency?.interval || 'Monthly';
 
-    const features: PricingFeature[] = [
+    const features: IPricingFeature[] = [
       {
-        name: sessionText,
+        name: sessionCountText,
         status: true,
       },
       {
-        name: `Pay Frequency: ${payFrequency}`,
+        name: `Pay Frequency: ${payFreq}`,
         status: true,
+      },
+      {
+        name: 'Audio',
+        status: Boolean(plan?.plans?.audio),
+      },
+      {
+        name: 'Video',
+        status: Boolean(plan?.plans?.video),
       },
       {
         name: 'Priority Response',
-        status: plan.plans.priority_response || false, // Example: free plan false, paid true
+        status: !!plan?.plans?.priority_response,
       },
       {
         name: '24/7 Support',
-        status: plan.plans.allday_support || false, // Example: free plan false, paid true
+        status: !!plan?.plans?.allday_support,
       },
     ];
 
     return {
-      name: plan.title.replace('Monthly Plan', '').trim(), // "Free Monthly Plan" → "Free"
-      trial: `${plan.free_trial_in_days} days`,
+      name: plan.title.replace('Monthly Plan', '').trim(),
+      trial:
+        plan.free_trial_in_days && plan.free_trial_in_days > 0
+          ? `${plan.free_trial_in_days} days`
+          : '',
       isFree: isFree ? true : undefined,
-      price: isFree ? '' : `$${plan.price}`,
+      price: isFree ? '$0' : `$${plan.price}`,
       priceDetails: isFree ? '' : '/month',
       plansFeature: features,
       id: plan._id,
@@ -74,6 +84,7 @@ export function transformPlans(plans: ISubscriptionPlanInter[]): PricingPlanCont
 
 function SubscriptionInterpreterList({ handelSessionModal }: IProps) {
   const router = useRouter();
+  const { interpreterData } = useInterpreterData();
   const subscriptionQuery = useQuery({
     queryKey: queryKeys.interpreterSubscriptionList,
     queryFn: subscriptionListInterpreterApi,
@@ -83,7 +94,10 @@ function SubscriptionInterpreterList({ handelSessionModal }: IProps) {
 
   const data = transformPlans(subscriptionPlanData);
 
-  // console.log(data, '***t');
+  const subDetails = interpreterData?.subscriptionDetails;
+  const isSubActive = isSubscriptionActiveOrTrial(subDetails);
+  const activePlanId = subDetails?.planDetails?._id || subDetails?._id;
+  const activePlanTitle = subDetails?.planDetails?.title;
 
   return (
     <Container fixed>
@@ -113,17 +127,27 @@ function SubscriptionInterpreterList({ handelSessionModal }: IProps) {
 
       <Box className='subscribePlanDetails'>
         <Grid2 container rowSpacing={2.8} columnSpacing={3} justifyContent='center'>
-          {data.map((item, index) => (
-            <Grid2 size={{ xs: 12, lg: 4, md: 6 }} key={index}>
-              <PricingCard
-                {...item}
-                type='interpreter'
-                handleSubscribeClick={() => {
-                  router.push(`/interpreter/payment/payment-method/?plan=${item.id}`);
-                }}
-              />
-            </Grid2>
-          ))}
+          {data.map((item, index) => {
+            const isSubscribed = Boolean(
+              isSubActive &&
+              (activePlanId === item.id ||
+                (activePlanTitle &&
+                  activePlanTitle.toLowerCase().includes(item.name.toLowerCase())))
+            );
+
+            return (
+              <Grid2 size={{ xs: 12, lg: 4, md: 6 }} key={index}>
+                <PricingCard
+                  {...item}
+                  type='interpreter'
+                  isSubscribed={isSubscribed}
+                  handleSubscribeClick={() => {
+                    router.push(`/interpreter/payment/payment-method/?plan=${item.id}`);
+                  }}
+                />
+              </Grid2>
+            );
+          })}
         </Grid2>
       </Box>
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', my: 7 }}>

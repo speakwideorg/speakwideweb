@@ -4,6 +4,7 @@ import { FileExpiryDateEdit } from '@/components/layouts/common/FileExpiryDateEd
 import { FileUploadMultipleEdit } from '@/components/layouts/common/FileUploadMultipleEdit';
 import { maxFileSize, queryKeys } from '@/config/constants';
 import { useInterpreterData } from '@/hooks/react-query/useVisitor';
+import { maskEIN, maskSSN } from '@/lib/functions/_helpers.lib';
 import { interpreterProfieUpdateSchema } from '@/lib/schema/profile.schema';
 import InputFieldCommon from '@/ui/CommonInput/CommonInput';
 import CustomSelect from '@/ui/CustomSelect/CustomSelect';
@@ -12,72 +13,15 @@ import { Box, Grid2, InputLabel, MenuItem, TextField } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { Control, Controller, UseFormHandleSubmit } from 'react-hook-form';
 import * as yup from 'yup';
+import AddressAutocomplete, { StructuredAddress } from '@/components/common/AddressAutocomplete';
 
 type IFormData = yup.InferType<typeof interpreterProfieUpdateSchema>;
 
 interface IProps {
-  control: Control<
-    {
-      ssn?: string | undefined;
-      ein?: string | undefined;
-      fullName: string;
-      email: string;
-      phone: string;
-      address: string;
-      gender: string;
-      aboutMe: string;
-      language: unknown[];
-      areaOfExpertise: unknown[];
-      certificates: unknown[];
-      idProof: unknown[];
-    },
-    unknown,
-    {
-      ssn?: string | undefined;
-      ein?: string | undefined;
-      fullName: string;
-      email: string;
-      phone: string;
-      address: string;
-      gender: string;
-      aboutMe: string;
-      language: unknown[];
-      areaOfExpertise: unknown[];
-      certificates: unknown[];
-      idProof: unknown[];
-    }
-  >;
-  handleSubmit: UseFormHandleSubmit<
-    {
-      ssn?: string | undefined;
-      ein?: string | undefined;
-      fullName: string;
-      email: string;
-      phone: string;
-      address: string;
-      gender: string;
-      aboutMe: string;
-      language: unknown[];
-      areaOfExpertise: unknown[];
-      certificates: unknown[];
-      idProof: unknown[];
-    },
-    {
-      ssn?: string | undefined;
-      ein?: string | undefined;
-      fullName: string;
-      email: string;
-      phone: string;
-      address: string;
-      gender: string;
-      aboutMe: string;
-      language: unknown[];
-      areaOfExpertise: unknown[];
-      certificates: unknown[];
-      idProof: unknown[];
-    }
-  >;
+  control: Control<IFormData>;
+  handleSubmit: UseFormHandleSubmit<IFormData>;
   onSubmit: (data: IFormData) => void;
+  onAddressSelect?: (data: StructuredAddress) => void;
 }
 
 const existingIdCardHelper = (initialData: string[] | undefined, currentData: string[]) => {
@@ -118,8 +62,13 @@ const existingCertificateHelper = (
   }
 };
 
-function ProfileEditForm({ control, handleSubmit, onSubmit }: IProps) {
+function ProfileEditForm({ control, handleSubmit, onSubmit, onAddressSelect }: IProps) {
   const { interpreterData } = useInterpreterData();
+
+  const maskedSSN = interpreterData?.social_security_number
+    ? maskSSN(interpreterData.social_security_number)
+    : '';
+  const maskedEIN = interpreterData?.ein ? maskEIN(interpreterData.ein) : '';
 
   const langListQuery = useQuery({
     queryKey: queryKeys.langList,
@@ -198,7 +147,6 @@ function ProfileEditForm({ control, handleSubmit, onSubmit }: IProps) {
                 <InputFieldCommon
                   {...field}
                   placeholder='Enter your phone number'
-                  disabled
                   className='input-field'
                   error={!!error}
                   helperText={error?.message}
@@ -241,14 +189,17 @@ function ProfileEditForm({ control, handleSubmit, onSubmit }: IProps) {
               name='address'
               control={control}
               render={({ field, fieldState: { error } }) => (
-                <InputFieldCommon
-                  {...field}
-                  placeholder='Write a brief description of expertise & self...'
-                  className='input-field'
-                  multiline
-                  rows={7}
+                <AddressAutocomplete
+                  placeholder='Enter address'
+                  value={field.value}
+                  onChange={field.onChange}
+                  onAddressSelect={addrData => {
+                    field.onChange(addrData.address);
+                    onAddressSelect?.(addrData);
+                  }}
                   error={!!error}
                   helperText={error?.message}
+                  className='input-field'
                 />
               )}
             />
@@ -284,9 +235,25 @@ function ProfileEditForm({ control, handleSubmit, onSubmit }: IProps) {
             <Controller
               name='ssn'
               control={control}
-              render={({ field, fieldState: { error } }) => (
+              render={({
+                field: { onChange, onBlur, value, ...fieldProps },
+                fieldState: { error },
+              }) => (
                 <InputFieldCommon
-                  {...field}
+                  {...fieldProps}
+                  value={value ?? ''}
+                  onChange={onChange}
+                  onFocus={() => {
+                    if (value && (value === maskedSSN || value.includes('•') || value === 'N/A')) {
+                      onChange('');
+                    }
+                  }}
+                  onBlur={() => {
+                    if ((!value || value.trim() === '') && maskedSSN) {
+                      onChange(maskedSSN);
+                    }
+                    onBlur();
+                  }}
                   placeholder='Enter social security number (XXX-XX-XXXX)'
                   className='input-field'
                   error={!!error}
@@ -304,9 +271,25 @@ function ProfileEditForm({ control, handleSubmit, onSubmit }: IProps) {
             <Controller
               name='ein'
               control={control}
-              render={({ field, fieldState: { error } }) => (
+              render={({
+                field: { onChange, onBlur, value, ...fieldProps },
+                fieldState: { error },
+              }) => (
                 <InputFieldCommon
-                  {...field}
+                  {...fieldProps}
+                  value={value ?? ''}
+                  onChange={onChange}
+                  onFocus={() => {
+                    if (value && (value === maskedEIN || value.includes('•') || value === 'N/A')) {
+                      onChange('');
+                    }
+                  }}
+                  onBlur={() => {
+                    if ((!value || value.trim() === '') && maskedEIN) {
+                      onChange(maskedEIN);
+                    }
+                    onBlur();
+                  }}
                   placeholder='Enter EIN (XX-XXXXXXX)'
                   className='input-field'
                   error={!!error}

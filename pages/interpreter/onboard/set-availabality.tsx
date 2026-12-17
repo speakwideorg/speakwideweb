@@ -64,19 +64,35 @@ function SetAvailabality() {
   const theme = useTheme();
   const router = useRouter();
   const [schedule, setSchedule] = useState<null | ScheduleState>(null);
+  const [isSkipping, setIsSkipping] = useState(false);
   const addAvailabilityMutation = useMutation({
     mutationFn: addAvailabilityInterpreterApi,
     onSuccess: () => {
-      toast.success('Availability added successfully');
+      if (isSkipping) {
+        toast.success('Preferred working hours skipped');
+      } else {
+        toast.success('Preferred working hours saved successfully');
+      }
       router.push('/interpreter/payment/pricing/');
+    },
+    onError: () => {
+      setIsSkipping(false);
     },
   });
 
   const handleOnClick = () => {
     if (schedule) {
+      setIsSkipping(false);
       const dateObj = convertSchedule(schedule);
       addAvailabilityMutation.mutate({ weeklySchedule: dateObj.schedule });
+    } else {
+      toast.error('Please configure your preferred hours, or click "Skip for now".');
     }
+  };
+
+  const handleSkip = () => {
+    setIsSkipping(true);
+    addAvailabilityMutation.mutate({ weeklySchedule: [], isSkipped: true });
   };
 
   return (
@@ -120,13 +136,14 @@ function SetAvailabality() {
             <AuthHeading className='authheadingStyled'>
               <Typography variant='h1'>
                 <Typography variant='caption' sx={{ ...SxInherit }}>
-                  Set
+                  Preferred
                 </Typography>{' '}
-                Availability
+                Working Hours
               </Typography>
               <Typography variant='body1'>
                 <Typography className='bold-text' variant='caption'>
-                  Please provide your availability for sessions to be booked
+                  Set your preferred working hours for coordinator reference, or skip to start
+                  receiving sessions at any time.
                 </Typography>
               </Typography>
             </AuthHeading>
@@ -191,14 +208,38 @@ function SetAvailabality() {
                 </Grid2>
               </AvailabilityWrapper>
             </Box>
-            <Stack direction='row' alignItems='center' justifyContent='center'>
+            <Stack
+              direction={{ sm: 'row', xs: 'column' }}
+              alignItems='center'
+              justifyContent='center'
+              spacing={2}
+            >
               <ButtonCommon
+                type='button'
+                variant='outlined'
+                color='primary'
+                onClick={handleSkip}
+                disabled={addAvailabilityMutation.isPending}
+                sx={{
+                  minWidth: { sm: '180px', xs: '100%' },
+                  textTransform: 'none',
+                }}
+              >
+                Skip for now
+              </ButtonCommon>
+              <ButtonCommon
+                type='button'
                 variant='contained'
                 color='primary'
                 className='primary-gradiant-btn'
-                sx={{ marginTop: '0 !important' }}
+                sx={{
+                  marginTop: '0 !important',
+                  minWidth: { sm: '180px', xs: '100%' },
+                  textTransform: 'none',
+                }}
                 onClick={handleOnClick}
-                isLoading={addAvailabilityMutation.isPending}
+                isLoading={addAvailabilityMutation.isPending && !isSkipping}
+                disabled={addAvailabilityMutation.isPending}
               >
                 Save & Continue
               </ButtonCommon>

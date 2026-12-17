@@ -1,6 +1,6 @@
 import { mediaUrl } from '@/api/endpoints';
 import { useInterpreterData } from '@/hooks/react-query/useVisitor';
-import { downloadFile } from '@/lib/functions/_helpers.lib';
+import { downloadFile, maskEIN, maskSSN } from '@/lib/functions/_helpers.lib';
 import BusinessIcon from '@/ui/Icons/BusinessIcon';
 import DocumentsIcon from '@/ui/Icons/DocumentsIcon';
 import DownloadIcon from '@/ui/Icons/DownloadIcon';
@@ -10,7 +10,26 @@ import LicenseIcon from '@/ui/Icons/LicenseIcon';
 import MapIcon2 from '@/ui/Icons/MapIcon2';
 import PdfIcon2 from '@/ui/Icons/PdfIcon2';
 import ProfileDetailsIcon from '@/ui/Icons/ProfileDetailsIcon';
-import { Box, Button, CircularProgress, Grid2, Stack, Typography, useTheme } from '@mui/material';
+import {
+  Box,
+  CircularProgress,
+  Grid2,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+  useTheme,
+} from '@mui/material';
+import dayjs from 'dayjs';
+
+const formatFileName = (fileName: string) => {
+  if (!fileName) return '';
+  const parts = fileName.split('-');
+  if (parts.length > 1 && !isNaN(Number(parts[0]))) {
+    return parts.slice(1).join('-');
+  }
+  return fileName;
+};
 
 function ProfileBodyInt() {
   const theme = useTheme();
@@ -182,7 +201,7 @@ function ProfileBodyInt() {
                 <Typography className='input-label' variant='body2'>
                   EIN
                 </Typography>
-                <Typography className='input-value'>{interpreterData?.ein}</Typography>
+                <Typography className='input-value'>{maskEIN(interpreterData?.ein)}</Typography>
               </Box>
             </Grid2>
             <Grid2 size={{ md: 4.5, xs: 12 }}>
@@ -191,7 +210,7 @@ function ProfileBodyInt() {
                   Social Security Number
                 </Typography>
                 <Typography className='input-value'>
-                  {interpreterData?.social_security_number}
+                  {maskSSN(interpreterData?.social_security_number)}
                 </Typography>
               </Box>
             </Grid2>
@@ -220,50 +239,111 @@ function ProfileBodyInt() {
           </i>
         </Stack>
         <Box className='details-box-main'>
-          <Stack
-            direction={'row'}
-            alignItems={'center'}
-            flexWrap={'wrap'}
-            gap={{ sm: '18px', xs: '10px' }}
-            className='document-stack'
-          >
-            {interpreterData?.certificate_documents?.map(item => (
-              <Stack
-                key={item._id}
-                direction={'row'}
-                alignItems={'center'}
-                flexWrap={'wrap'}
-                spacing={'10px'}
-                className=''
-              >
-                <Stack
-                  direction={'row'}
-                  alignItems={'center'}
-                  flexWrap={'wrap'}
-                  spacing={'8px'}
-                  className='border-stack'
-                >
-                  <i className='icon'>
-                    {item.document.endsWith('.pdf') ? <PdfIcon2 /> : <ImageIcon2 />}
-                  </i>
-                  <Typography variant='body2'>{item.document}</Typography>
-                </Stack>
-                <Button
-                  disableRipple
-                  aria-label='download'
-                  className='download-icon-btn'
-                  onClick={() =>
-                    downloadFile(
-                      mediaUrl(`interpreter_certificate/${item.document}`),
-                      item.document
-                    )
-                  }
-                >
-                  <DownloadIcon />
-                </Button>
-              </Stack>
-            ))}
-          </Stack>
+          {interpreterData?.certificate_documents &&
+          interpreterData.certificate_documents.length > 0 ? (
+            <Grid2 container spacing={2}>
+              {interpreterData.certificate_documents.map(item => {
+                const displayName = formatFileName(item.document);
+                const isPdf = item.document?.toLowerCase().endsWith('.pdf');
+                return (
+                  <Grid2 size={{ lg: 4, md: 6, xs: 12 }} key={item._id || item.document}>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        padding: '12px 16px',
+                        borderRadius: '12px',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        backgroundColor: 'background.paper',
+                        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.03)',
+                        transition: 'all 0.2s ease-in-out',
+                        '&:hover': {
+                          borderColor: 'primary.main',
+                          boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)',
+                        },
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: '42px',
+                          height: '42px',
+                          borderRadius: '10px',
+                          backgroundColor: isPdf ? '#ffefef' : '#eef4ff',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {isPdf ? <PdfIcon2 /> : <ImageIcon2 />}
+                      </Box>
+
+                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                        <Tooltip title={displayName} arrow placement='top'>
+                          <Typography
+                            variant='body2'
+                            sx={{
+                              fontWeight: 600,
+                              color: 'text.primary',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              display: 'block',
+                            }}
+                          >
+                            {displayName}
+                          </Typography>
+                        </Tooltip>
+                        {item.expiration_date && (
+                          <Typography
+                            variant='caption'
+                            sx={{
+                              color: 'text.secondary',
+                              display: 'block',
+                              mt: '2px',
+                              fontSize: '12px',
+                            }}
+                          >
+                            Expires: {dayjs(item.expiration_date).format('MMM DD, YYYY')}
+                          </Typography>
+                        )}
+                      </Box>
+
+                      <IconButton
+                        size='small'
+                        aria-label='download certificate'
+                        onClick={() =>
+                          downloadFile(
+                            mediaUrl(`interpreter_certificate/${item.document}`),
+                            item.document
+                          )
+                        }
+                        sx={{
+                          color: 'primary.main',
+                          backgroundColor: 'action.hover',
+                          '&:hover': {
+                            backgroundColor: 'primary.main',
+                            color: '#ffffff',
+                          },
+                          transition: 'all 0.2s ease-in-out',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <DownloadIcon />
+                      </IconButton>
+                    </Box>
+                  </Grid2>
+                );
+              })}
+            </Grid2>
+          ) : (
+            <Typography variant='body2' color='text.secondary' sx={{ py: 1 }}>
+              No documents or certificates uploaded.
+            </Typography>
+          )}
         </Box>
       </Grid2>
       <Grid2 size={{ xs: 12 }}>
@@ -280,45 +360,94 @@ function ProfileBodyInt() {
           </i>
         </Stack>
         <Box className='details-box-main'>
-          <Stack
-            direction={'row'}
-            alignItems={'center'}
-            flexWrap={'wrap'}
-            gap={{ sm: '18px', xs: '10px' }}
-            className='document-stack'
-          >
-            {interpreterData?.identity_proofs?.map(item => (
-              <Stack
-                key={item}
-                direction={'row'}
-                alignItems={'center'}
-                flexWrap={'wrap'}
-                spacing={'10px'}
-                className=''
-              >
-                <Stack
-                  direction={'row'}
-                  alignItems={'center'}
-                  flexWrap={'wrap'}
-                  spacing={'8px'}
-                  className='border-stack'
-                >
-                  <i className='icon'>{item.endsWith('.pdf') ? <PdfIcon2 /> : <ImageIcon2 />}</i>
-                  <Typography variant='body2'>{item}</Typography>
-                </Stack>
-                <Button
-                  disableRipple
-                  aria-label='download'
-                  className='download-icon-btn'
-                  onClick={() =>
-                    downloadFile(mediaUrl(`interpreter_identity_proofs/${item}`), item)
-                  }
-                >
-                  <DownloadIcon />
-                </Button>
-              </Stack>
-            ))}
-          </Stack>
+          {interpreterData?.identity_proofs && interpreterData.identity_proofs.length > 0 ? (
+            <Grid2 container spacing={2}>
+              {interpreterData.identity_proofs.map(item => {
+                const displayName = formatFileName(item);
+                const isPdf = item?.toLowerCase().endsWith('.pdf');
+                return (
+                  <Grid2 size={{ lg: 4, md: 6, xs: 12 }} key={item}>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        padding: '12px 16px',
+                        borderRadius: '12px',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        backgroundColor: 'background.paper',
+                        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.03)',
+                        transition: 'all 0.2s ease-in-out',
+                        '&:hover': {
+                          borderColor: 'primary.main',
+                          boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)',
+                        },
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: '42px',
+                          height: '42px',
+                          borderRadius: '10px',
+                          backgroundColor: isPdf ? '#ffefef' : '#eef4ff',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {isPdf ? <PdfIcon2 /> : <ImageIcon2 />}
+                      </Box>
+
+                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                        <Tooltip title={displayName} arrow placement='top'>
+                          <Typography
+                            variant='body2'
+                            sx={{
+                              fontWeight: 600,
+                              color: 'text.primary',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              display: 'block',
+                            }}
+                          >
+                            {displayName}
+                          </Typography>
+                        </Tooltip>
+                      </Box>
+
+                      <IconButton
+                        size='small'
+                        aria-label='download identity proof'
+                        onClick={() =>
+                          downloadFile(mediaUrl(`interpreter_identity_proofs/${item}`), item)
+                        }
+                        sx={{
+                          color: 'primary.main',
+                          backgroundColor: 'action.hover',
+                          '&:hover': {
+                            backgroundColor: 'primary.main',
+                            color: '#ffffff',
+                          },
+                          transition: 'all 0.2s ease-in-out',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <DownloadIcon />
+                      </IconButton>
+                    </Box>
+                  </Grid2>
+                );
+              })}
+            </Grid2>
+          ) : (
+            <Typography variant='body2' color='text.secondary' sx={{ py: 1 }}>
+              No drivers license or ID proof uploaded.
+            </Typography>
+          )}
         </Box>
       </Grid2>
     </Grid2>

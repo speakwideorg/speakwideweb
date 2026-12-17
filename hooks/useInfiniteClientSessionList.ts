@@ -42,10 +42,22 @@ export const useInfiniteClientSessionList = ({
         ...(sortOrder && { sortOrder }),
       }),
     initialPageParam: 1,
-    getNextPageParam: lastPage => {
+    getNextPageParam: (lastPage, allPages) => {
       const meta = lastPage?.data?.meta as SessionMeta | undefined;
       if (!meta) return undefined;
-      return meta.hasNextPage && meta.nextPage ? meta.nextPage : undefined;
+      const currentPage = meta.page ?? allPages.length;
+      const totalPages = meta.totalPages;
+      const hasNext =
+        meta.hasNextPage !== undefined
+          ? meta.hasNextPage
+          : totalPages
+            ? currentPage < totalPages
+            : false;
+
+      if (hasNext) {
+        return meta.nextPage || currentPage + 1;
+      }
+      return undefined;
     },
   });
 

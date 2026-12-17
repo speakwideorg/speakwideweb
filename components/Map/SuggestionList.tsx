@@ -8,12 +8,7 @@ import {
   Paper,
   Typography,
 } from '@mui/material';
-
-interface PlaceSuggestion {
-  placePrediction: google.maps.places.PlacePrediction;
-  text: string;
-  secondaryText: string;
-}
+import { PlaceSuggestion } from './PlaceSearch';
 
 interface SuggestionListProps {
   suggestions: PlaceSuggestion[];

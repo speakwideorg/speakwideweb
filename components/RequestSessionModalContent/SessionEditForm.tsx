@@ -1,5 +1,10 @@
 import { areaOfInterestApi, langListApi, sessionPricingApi } from '@/api/functions/cms.api';
-import { editSessionApi, sessionDetailInterpreterApi } from '@/api/functions/session.api';
+import {
+  editSessionApi,
+  editSsoSessionApi,
+  sessionDetailInterpreterApi,
+} from '@/api/functions/session.api';
+import { useUserData } from '@/hooks/react-query/useVisitor';
 import { queryKeys } from '@/config/constants';
 import { RequestSessionModalContentWrap } from '@/styles/StyledComponents/RequestSessionModalContentWrap';
 import CommonAutocomplete from '@/ui/CommonAutoComplete/CommonAutoComplete';
@@ -9,9 +14,10 @@ import CheckBoxEmptyIcon from '@/ui/Icons/CheckBoxEmptyIcon';
 import CheckedIconCheckBox from '@/ui/Icons/CheckedIconCheckBox';
 import DirectionIcon from '@/ui/Icons/DirectionIcon';
 import InfoIcon from '@/ui/Icons/InfoIcon';
-import { showWarnToast } from '@/ui/Toast/ToastUtils';
 import { yupResolver } from '@hookform/resolvers/yup';
+import CheckIcon from '@mui/icons-material/Check';
 import EditIcon from '@mui/icons-material/Edit';
+import toast from 'react-hot-toast';
 import {
   Box,
   Checkbox,
@@ -29,7 +35,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import dayjs, { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, Resolver, SubmitHandler, useForm } from 'react-hook-form';
 import * as yup from 'yup';
 import ButtonCommon from '../layouts/common/ButtonCommon';
 import LocationPicker from '../Map/LocationPicker';
@@ -47,7 +53,8 @@ interface IAdjustedData {
     existingDurationInMinutes: number;
     newDurationInMinutes: number;
     extraAmount: number;
-    platform_fee_amount?: string;
+    before_price?: number;
+    platform_fee_amount?: number | string;
   };
 }
 
@@ -56,6 +63,92 @@ interface IRequestSessionEditProps {
   id: string;
   BottomButtonText?: string;
 }
+
+const extractCoordinates = (data: any): { lat: number; lng: number } | undefined => {
+  if (!data) return undefined;
+
+  const rawLat = data.lat ?? data.latitude;
+  const rawLng = data.lng ?? data.longitude ?? data.long;
+  if (
+    rawLat !== undefined &&
+    rawLat !== null &&
+    rawLat !== '' &&
+    rawLng !== undefined &&
+    rawLng !== null &&
+    rawLng !== ''
+  ) {
+    const lat = Number(rawLat);
+    const lng = Number(rawLng);
+    if (!isNaN(lat) && !isNaN(lng) && (lat !== 0 || lng !== 0)) {
+      return { lat, lng };
+    }
+  }
+
+  if (data.location && typeof data.location === 'object') {
+    const fromLoc = extractCoordinates(data.location);
+    if (fromLoc) return fromLoc;
+  }
+
+  if (data.geolocation && typeof data.geolocation === 'object') {
+    const fromGeo = extractCoordinates(data.geolocation);
+    if (fromGeo) return fromGeo;
+  }
+  if (data.geo && typeof data.geo === 'object') {
+    const fromGeo = extractCoordinates(data.geo);
+    if (fromGeo) return fromGeo;
+  }
+
+  const coords =
+    data.coordinates ||
+    data.location?.coordinates ||
+    data.geolocation?.coordinates ||
+    data.geo?.coordinates;
+  if (Array.isArray(coords) && coords.length >= 2) {
+    const lng = Number(coords[0]);
+    const lat = Number(coords[1]);
+    if (!isNaN(lat) && !isNaN(lng)) {
+      return { lat, lng };
+    }
+  }
+
+  if (typeof data.location === 'string') {
+    try {
+      const parsed = JSON.parse(data.location);
+      if (typeof parsed === 'object') {
+        const fromParsed = extractCoordinates(parsed);
+        if (fromParsed) return fromParsed;
+      }
+    } catch {
+      // not JSON
+    }
+  }
+
+  return undefined;
+};
+
+const extractAddress = (data: any): string => {
+  if (!data) return '';
+  if (typeof data === 'string') {
+    try {
+      const parsed = JSON.parse(data);
+      return parsed.address || parsed.location || parsed.formattedAddress || data;
+    } catch {
+      return data;
+    }
+  }
+  if (typeof data.location === 'string') {
+    try {
+      const parsed = JSON.parse(data.location);
+      return parsed.address || parsed.location || parsed.formattedAddress || data.location;
+    } catch {
+      return data.location;
+    }
+  }
+  if (typeof data.location === 'object' && data.location !== null) {
+    return data.location.address || data.location.formattedAddress || data.location.name || '';
+  }
+  return data.address || data.formattedAddress || '';
+};
 
 let pricingPlanList: { value: string; label: string; pricing: number }[] = [];
 
@@ -119,7 +212,19 @@ const validationSchema = yup.object({
       const isOnsite = selectedSession?.label?.toLowerCase()?.includes('site');
       const minimumEndTime = dayjs(startTime).add(isOnsite ? 2 : 0, 'hour');
 
-      if (!dayjs(value).isAfter(minimumEndTime)) {
+      // Onsite requires AT LEAST 2 hours, so exactly 2 hours must pass.
+      // isAfter is strictly exclusive and was rejecting it, meaning a session
+      // that could be booked (the create form uses MUI minTime, which is
+      // inclusive) could not then be edited.
+      // Non-onsite has no minimum duration, so the end must still be strictly
+      // after the start - a zero-length session is not valid.
+      // Comparison is done with 'minute' granularity so that millisecond/second
+      // differences from MUI TimePicker do not trigger false rejections.
+      const isTooShort = isOnsite
+        ? dayjs(value).isBefore(minimumEndTime, 'minute')
+        : !dayjs(value).isAfter(dayjs(startTime), 'minute');
+
+      if (isTooShort) {
         return this.createError({
           message: isOnsite
             ? 'End time must be at least 2 hours after start time for onsite sessions'
@@ -145,22 +250,35 @@ type TFormValues = {
   sessionType: string;
   sessionFormat: string;
   sessionLocation: string;
-  sessionDate: Dayjs | null;
-  startTime: Dayjs | null;
-  endTime: Dayjs | null;
+  sessionDate?: Dayjs | null;
+  startTime?: Dayjs | null;
+  endTime?: Dayjs | null;
   preferredGender: string;
   sessionDetails: string;
   documentTranslation: boolean;
   acceptTerms: boolean;
 };
 
-function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
+function SessionEditForm({ id, handleClose, BottomButtonText }: IRequestSessionEditProps) {
+  const { userData } = useUserData();
+  const isInvoiced = userData?.billingMode === 'invoiced';
+  const isEnterprise = Boolean(userData?.isEnterpriseUser) || Boolean(userData?.organization?._id);
+  const isBypassedPayment = isEnterprise || isInvoiced;
+
   const [isEditingLocation, setIsEditingLocation] = useState(false);
   const editSessionMutation = useMutation({
-    mutationFn: editSessionApi,
+    mutationFn: (body: FormData) =>
+      isBypassedPayment ? editSsoSessionApi(body) : editSessionApi(body),
     onSuccess: data => {
       // console.log(data.data, '***');
       handleClose(data.data);
+    },
+    onError: (error: any) => {
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Failed to update session. Please try again.';
+      toast.error(message);
     },
   });
 
@@ -169,6 +287,7 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
     handleSubmit,
     watch,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<TFormValues>({
     defaultValues: {
@@ -178,15 +297,15 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
       sessionType: '',
       sessionFormat: '',
       sessionLocation: '',
-      sessionDate: null,
-      startTime: null,
-      endTime: null,
+      sessionDate: undefined,
+      startTime: undefined,
+      endTime: undefined,
       preferredGender: '',
       sessionDetails: '',
       documentTranslation: false,
       acceptTerms: false,
     },
-    resolver: yupResolver(validationSchema) as any,
+    resolver: yupResolver(validationSchema) as unknown as Resolver<TFormValues>,
     mode: 'onChange',
     reValidateMode: 'onChange',
   });
@@ -226,17 +345,18 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
     if (sessionDetailQuery.data?.data) {
       const sessionData = sessionDetailQuery.data.data;
 
-      // Parse location if it's stored as JSON string
+      // Parse location using robust geo coordinates & address extraction
+      const coords = extractCoordinates(sessionData);
+      const address = extractAddress(sessionData);
+
       let locationString = '';
-      if (sessionData.location) {
-        try {
-          // If location is already a JSON string with lat/lng
-          // const parsed = JSON.parse(sessionData.location);
-          locationString = sessionData.location;
-        } catch {
-          // If location is just a plain address string
-          locationString = sessionData.location;
-        }
+      if (address || coords) {
+        locationString = JSON.stringify({
+          address: address || '',
+          lat: coords?.lat ?? '',
+          lng: coords?.lng ?? '',
+          source: 'initial',
+        });
       }
 
       const formattedData: TFormValues = {
@@ -248,7 +368,7 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
           value: sessionData.language_two._id,
           label: sessionData.language_two.language_display_name,
         },
-        interpreterType: 'Certified',
+        interpreterType: (sessionData as Record<string, any>)?.interpreter_type || 'Certified',
         sessionType: sessionData.type._id,
         sessionFormat: sessionData.format._id,
         sessionLocation: locationString,
@@ -278,25 +398,72 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
     })) || [];
 
   pricingPlanList =
-    pricingPlanQuery.data?.data?.map(item => ({
-      value: item.sessionformatDetails._id,
-      label: item.sessionformatDetails.title,
-      pricing: item.price,
-    })) || [];
+    pricingPlanQuery.data?.data
+      ?.filter(item => {
+        const title = item.sessionformatDetails.title.toLowerCase();
+        if (title.includes('simultaneous')) return false;
+        if (
+          isEnterprise &&
+          (title.includes('onsite') || title.includes('on-site') || title.includes('on site'))
+        ) {
+          return false;
+        }
+        return true;
+      })
+      ?.map(item => ({
+        value: item.sessionformatDetails._id,
+        label: item.sessionformatDetails.title,
+        pricing: item.price,
+      })) || [];
 
+  const lang1Watch = watch('lang1');
+  const lang2Watch = watch('lang2');
+  const isAslSelected = Boolean(
+    lang1Watch?.label?.toLowerCase().includes('asl') ||
+    lang1Watch?.label?.toLowerCase().includes('american sign language') ||
+    lang1Watch?.label?.toLowerCase().includes('sign language') ||
+    lang2Watch?.label?.toLowerCase().includes('asl') ||
+    lang2Watch?.label?.toLowerCase().includes('american sign language') ||
+    lang2Watch?.label?.toLowerCase().includes('sign language')
+  );
+
+  const currentSessionFormat = watch('sessionFormat');
+
+  useEffect(() => {
+    if (isAslSelected && pricingPlanList.length) {
+      const videoFormat = pricingPlanList.find(
+        item =>
+          item.label.toLowerCase().includes('video') || item.label.toLowerCase().includes('virtual')
+      );
+      if (videoFormat && currentSessionFormat !== videoFormat.value) {
+        setValue('sessionFormat', videoFormat.value, { shouldValidate: true });
+      }
+    }
+  }, [isAslSelected, currentSessionFormat, setValue]);
+
+  const sessionData = sessionDetailQuery.data?.data;
   const selectedSession = pricingPlanList.find(item => item.value === watch('sessionFormat'));
-  const isOnsite = selectedSession?.label?.toLowerCase()?.includes('site');
+  const isOnsite =
+    Boolean(selectedSession?.label?.toLowerCase()?.includes('site')) ||
+    Boolean(
+      sessionData?.format?._id === watch('sessionFormat') &&
+      sessionData?.format?.title?.toLowerCase()?.includes('site')
+    );
 
-  const onSubmit = async (data: TFormValues) => {
+  const onSubmit: SubmitHandler<TFormValues> = async data => {
     const startDateTime = dayjs(data.sessionDate)
       .hour(dayjs(data.startTime).hour())
       .minute(dayjs(data.startTime).minute())
       .second(0);
 
-    const endDateTime = dayjs(data.sessionDate)
+    let endDateTime = dayjs(data.sessionDate)
       .hour(dayjs(data.endTime).hour())
       .minute(dayjs(data.endTime).minute())
       .second(0);
+
+    if (endDateTime.isBefore(startDateTime)) {
+      endDateTime = endDateTime.add(1, 'day');
+    }
 
     const formData = new FormData();
     formData.append('language_one', data.lang1.value);
@@ -306,12 +473,40 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
     formData.append('format', data.sessionFormat);
     formData.append('id', id);
 
-    if (data.sessionLocation) {
-      const location = JSON.parse(data.sessionLocation);
-      formData.append('location', location?.address);
-      formData.append('lat', location?.lat);
-      formData.append('lng', location?.lng);
-      formData.append('isOnSite', 'true');
+    if (data.sessionLocation || sessionData?.location) {
+      let locationAddress = '';
+      let lat = '';
+      let lng = '';
+
+      if (data.sessionLocation) {
+        try {
+          const location = JSON.parse(data.sessionLocation);
+          locationAddress = location?.address || location?.location || '';
+          lat = location?.lat !== undefined && location?.lat !== null ? String(location.lat) : '';
+          lng = location?.lng !== undefined && location?.lng !== null ? String(location.lng) : '';
+        } catch {
+          locationAddress = data.sessionLocation;
+        }
+      }
+
+      if (!lat || !lng) {
+        const coords = extractCoordinates(sessionData);
+        if (coords) {
+          if (!lat) lat = String(coords.lat);
+          if (!lng) lng = String(coords.lng);
+        }
+      }
+
+      if (!locationAddress) {
+        locationAddress = extractAddress(sessionData);
+      }
+
+      if (locationAddress) {
+        formData.append('location', locationAddress);
+        if (lat) formData.append('lat', lat);
+        if (lng) formData.append('lng', lng);
+        formData.append('isOnSite', 'true');
+      }
     }
 
     formData.append('start_date_time', startDateTime.toISOString());
@@ -462,13 +657,7 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
                           {...field}
                           initialvalue='On-site'
                           error={!!errors.sessionFormat}
-                          disabled
-                          // disabled={!isPricingAllowed}
-                          onClick={() => {
-                            if (!isPricingAllowed) {
-                              showWarnToast('Please select Interpreter Type and Session Type.');
-                            }
-                          }}
+                          disabled={true}
                         >
                           {pricingPlanList.map(item => (
                             <MenuItem value={item.value} key={item.value}>
@@ -477,15 +666,34 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
                                 alignItems='center'
                                 justifyContent='space-between'
                                 className='menuStack'
+                                width='100%'
                               >
                                 <Typography>{item.label}</Typography>
-                                <Typography>${item.pricing}/hr</Typography>
+                                {!isEnterprise && <Typography>${item.pricing}/hr</Typography>}
                               </Stack>
                             </MenuItem>
                           ))}
                         </CustomSelect>
                       )}
                     />
+                  )}
+
+                  {isAslSelected && (
+                    <Stack
+                      direction='row'
+                      alignItems='flex-start'
+                      gap='5px'
+                      className='informationBox'
+                      mt={1}
+                    >
+                      <i>
+                        <InfoIcon />
+                      </i>
+                      <Typography className='infoText'>
+                        American Sign Language (ASL) sessions require video format. Format has been
+                        automatically set to Video.
+                      </Typography>
+                    </Stack>
                   )}
 
                   {errors.sessionFormat && (
@@ -507,8 +715,13 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
                       size='small'
                       onClick={() => setIsEditingLocation(!isEditingLocation)}
                       color='primary'
+                      title={isEditingLocation ? 'Done editing location' : 'Edit location'}
                     >
-                      <EditIcon fontSize='small' />
+                      {isEditingLocation ? (
+                        <CheckIcon fontSize='small' />
+                      ) : (
+                        <EditIcon fontSize='small' />
+                      )}
                     </IconButton>
                   </Stack>
 
@@ -516,15 +729,31 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
                     name='sessionLocation'
                     control={control}
                     render={({ field }) => {
-                      // Parse the location to display address
+                      // Parse the location to display address and coordinates
                       let displayAddress = 'No location selected';
+                      let initialCoords: { lat: number; lng: number } | undefined;
+
                       try {
                         if (field.value) {
                           const locationData = JSON.parse(field.value);
                           displayAddress = locationData.address || 'No location selected';
+                          if (locationData.lat && locationData.lng) {
+                            initialCoords = {
+                              lat: Number(locationData.lat),
+                              lng: Number(locationData.lng),
+                            };
+                          }
                         }
                       } catch {
                         displayAddress = field.value || 'No location selected';
+                      }
+
+                      if (!initialCoords) {
+                        initialCoords = extractCoordinates(sessionData);
+                      }
+                      if (displayAddress === 'No location selected') {
+                        const addr = extractAddress(sessionData);
+                        if (addr) displayAddress = addr;
                       }
 
                       return (
@@ -559,11 +788,14 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
                             <Box height={400}>
                               <LocationPicker
                                 height={400}
+                                initialLocation={initialCoords}
+                                initialAddress={
+                                  displayAddress !== 'No location selected' ? displayAddress : ''
+                                }
                                 onLocationChange={data => {
+                                  if (data.source === 'drag_start') return;
                                   const str = JSON.stringify(data);
                                   field.onChange(str);
-                                  // Optionally close the picker after selection
-                                  setIsEditingLocation(false);
                                 }}
                               />
                             </Box>
@@ -642,11 +874,6 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
                     <TimePicker
                       {...field}
                       views={['hours', 'minutes']}
-                      minTime={
-                        watch('startTime')
-                          ? dayjs(watch('startTime')).add(isOnsite ? 2 : 0, 'hour')
-                          : undefined
-                      }
                       slotProps={{
                         textField: {
                           error: !!errors.endTime,
@@ -725,18 +952,39 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
             name='acceptTerms'
             control={control}
             render={({ field }) => (
-              <FormControlLabel
-                className='checkbox'
-                control={
-                  <Checkbox
-                    {...field}
-                    checked={field.value}
-                    icon={<CheckBoxEmptyIcon />}
-                    checkedIcon={<CheckedIconCheckBox />}
-                  />
-                }
-                label='Accept Cancellation Policy & Terms of Use'
-              />
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <FormControlLabel
+                  className='checkbox'
+                  control={
+                    <Checkbox
+                      {...field}
+                      checked={field.value}
+                      icon={<CheckBoxEmptyIcon />}
+                      checkedIcon={<CheckedIconCheckBox />}
+                    />
+                  }
+                  label=''
+                />
+                <Typography
+                  sx={{ cursor: 'pointer', pt: 3 }}
+                  onClick={() => field.onChange(!field.value)}
+                >
+                  Accept{' '}
+                  <Box
+                    component='span'
+                    sx={{
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                    }}
+                    onClick={e => {
+                      e.stopPropagation();
+                      window.open('/terms/', '_blank', 'noopener,noreferrer');
+                    }}
+                  >
+                    Cancellation Policy & Terms of Use
+                  </Box>
+                </Typography>
+              </Box>
             )}
           />
           {errors.acceptTerms && (
@@ -758,7 +1006,7 @@ function SessionEditForm({ id, handleClose }: IRequestSessionEditProps) {
               type='submit'
               isLoading={editSessionMutation.isPending}
             >
-              Update Session
+              {BottomButtonText || 'Update Session'}
             </ButtonCommon>
           </Stack>
         </form>
