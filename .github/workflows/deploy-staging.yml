@@ -15,7 +15,7 @@ jobs:
       - name: Deploy to staging EC2
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.STAGING_EC2_HOST }}
+          host: 51.20.212.24
           username: ubuntu
           key: ${{ secrets.STAGING_EC2_SSH_KEY }}
           fingerprint: SHA256:f7JATD8ugyzIgzoDVO7JAQJtb8P8H9a52JuUSiKs5WA
