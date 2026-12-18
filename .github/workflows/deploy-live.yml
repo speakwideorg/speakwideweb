@@ -17,13 +17,15 @@ jobs:
     steps:
       - name: Deploy to live EC2
         env:
+          LIVE_EC2_HOST: ${{ secrets.LIVE_EC2_HOST }}
           LIVE_EC2_SSH_KEY: ${{ secrets.LIVE_EC2_SSH_KEY }}
         run: |
           set -euo pipefail
+          test -n "$LIVE_EC2_HOST"
           test -n "$LIVE_EC2_SSH_KEY"
           install -m 700 -d ~/.ssh
           printf '%s\n' "$LIVE_EC2_SSH_KEY" > ~/.ssh/live_ec2
           chmod 600 ~/.ssh/live_ec2
-          printf '%s %s\n' '13.62.173.138' 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO8O3YbUOWqL18wMBmdtEunHzR+wYIblpkKR5Ymq5hPy root@ip-10-0-7-173' > ~/.ssh/known_hosts
+          printf '%s %s\n' "$LIVE_EC2_HOST" 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO8O3YbUOWqL18wMBmdtEunHzR+wYIblpkKR5Ymq5hPy root@ip-10-0-7-173' > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
-          ssh -i ~/.ssh/live_ec2 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o ConnectTimeout=30 ubuntu@13.62.173.138 /usr/local/bin/deploy-speakwide-live-web.sh
+          ssh -i ~/.ssh/live_ec2 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o ConnectTimeout=30 "ubuntu@$LIVE_EC2_HOST" /usr/local/bin/deploy-speakwide-live-web.sh
