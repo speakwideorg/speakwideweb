@@ -2,8 +2,6 @@ name: Deploy live web
 on:
   push:
     branches: [live]
-    paths-ignore:
-      - ".github/workflows/deploy-live.yml"
   workflow_dispatch:
 permissions:
   contents: read
