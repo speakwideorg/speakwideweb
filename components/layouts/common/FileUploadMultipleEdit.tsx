@@ -20,6 +20,7 @@ interface IFileUploadMultipleEditProps {
   accept?: string;
   size?: number;
   error?: string;
+  label?: string;
 }
 
 const formatFileName = (fileName: string) => {
@@ -39,6 +40,7 @@ export const FileUploadMultipleEdit: React.FC<IFileUploadMultipleEditProps> = ({
   accept = 'image/png, image/jpeg, image/jpg, application/pdf',
   size,
   error = '',
+  label = 'Drivers License / Identification Card',
 }) => {
   const [keptFiles, setKeptFiles] = useState<IExistingFile[]>(existingFiles);
   const [newFiles, setNewFiles] = useState<File[]>([]);
@@ -89,7 +91,7 @@ export const FileUploadMultipleEdit: React.FC<IFileUploadMultipleEditProps> = ({
 
   return (
     <Box>
-      <InputLabel>Drivers License / Identification Card</InputLabel>
+      <InputLabel>{label}</InputLabel>
       <Box className='grey-box'>
         {/* Existing Files Display */}
         {keptFiles.length > 0 && (

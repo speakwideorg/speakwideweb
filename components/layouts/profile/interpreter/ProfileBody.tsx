@@ -1,6 +1,10 @@
 import { mediaUrl } from '@/api/endpoints';
 import { useInterpreterData } from '@/hooks/react-query/useVisitor';
 import { downloadFile, maskEIN, maskSSN } from '@/lib/functions/_helpers.lib';
+import {
+  certificationReviewNote,
+  certificationStatusText,
+} from '@/lib/functions/certification.lib';
 import BusinessIcon from '@/ui/Icons/BusinessIcon';
 import DocumentsIcon from '@/ui/Icons/DocumentsIcon';
 import DownloadIcon from '@/ui/Icons/DownloadIcon';
@@ -233,12 +237,22 @@ function ProfileBodyInt() {
           flexWrap={'wrap'}
           className='common-head-stack'
         >
-          <Typography className='title'>Documents / Certificates</Typography>
+          <Typography className='title'>Certifications</Typography>
           <i className='icon'>
             <DocumentsIcon />
           </i>
         </Stack>
         <Box className='details-box-main'>
+          <Box sx={{ mb: 2 }}>
+            <Typography variant='body2' sx={{ fontWeight: 600 }}>
+              Status: {certificationStatusText(interpreterData)}
+            </Typography>
+            {interpreterData?.certification_review_pending && (
+              <Typography variant='caption' color='text.secondary' component='p'>
+                {certificationReviewNote}
+              </Typography>
+            )}
+          </Box>
           {interpreterData?.certificate_documents &&
           interpreterData.certificate_documents.length > 0 ? (
             <Grid2 container spacing={2}>
@@ -341,7 +355,47 @@ function ProfileBodyInt() {
             </Grid2>
           ) : (
             <Typography variant='body2' color='text.secondary' sx={{ py: 1 }}>
-              No documents or certificates uploaded.
+              No certificates uploaded.
+            </Typography>
+          )}
+        </Box>
+      </Grid2>
+      <Grid2 size={{ xs: 12 }}>
+        <Stack
+          direction={'row'}
+          alignItems={'center'}
+          justifyContent={'space-between'}
+          flexWrap={'wrap'}
+          className='common-head-stack'
+        >
+          <Typography className='title'>Resume / CV</Typography>
+          <i className='icon'>
+            <DocumentsIcon />
+          </i>
+        </Stack>
+        <Box className='details-box-main'>
+          {interpreterData?.resume_document ? (
+            <Stack direction='row' alignItems='center' spacing={1.5}>
+              <Typography variant='body2' sx={{ fontWeight: 600, wordBreak: 'break-all' }}>
+                {formatFileName(interpreterData.resume_document)}
+              </Typography>
+              <IconButton
+                size='small'
+                aria-label='download resume'
+                onClick={() =>
+                  downloadFile(
+                    mediaUrl(`interpreter_resume/${interpreterData.resume_document}`),
+                    interpreterData.resume_document || 'resume'
+                  )
+                }
+                sx={{ color: 'primary.main', backgroundColor: 'action.hover' }}
+              >
+                <DownloadIcon />
+              </IconButton>
+            </Stack>
+          ) : (
+            <Typography variant='body2' color='text.secondary' sx={{ py: 1 }}>
+              No resume uploaded.
             </Typography>
           )}
         </Box>

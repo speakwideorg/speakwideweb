@@ -19,6 +19,17 @@ export const interpreterProfileUpdateApi = async (body: FormData) => {
   return res.data;
 };
 
+export const interpreterDocumentDeleteApi = async (body: {
+  type: 'resume_document' | 'certificate_documents' | 'identity_proofs';
+  value: string;
+}) => {
+  const formData = new FormData();
+  formData.append('type', body.type);
+  formData.append('value', body.value);
+  const res = await axiosInstance.post(endpoints.profile.interpreter.documentDelete, formData);
+  return res.data;
+};
+
 export const userProfileUpdateApi = async (body: FormData) => {
   const res = await axiosInstance.post(endpoints.profile.user.updateProfile, body);
   return res.data;
