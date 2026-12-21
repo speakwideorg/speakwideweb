@@ -111,7 +111,16 @@ export const endpoints = {
       adjustment: (sessionId: string) => `/session/${sessionId}/adjustment`,
       approveAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/approve`,
       disputeAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/dispute`,
+      correctAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/correct`,
+      escalateAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/escalate`,
       pendingAdjustments: '/session/adjustments/pending',
+      // Item 8 Stage 2 (Flow A): live in-call extension (client and interpreter)
+      extension: (sessionId: string) => `/session/${sessionId}/extension`,
+      extensionHeartbeat: (sessionId: string) => `/session/${sessionId}/extension/heartbeat`,
+      extensionAsk: (sessionId: string) => `/session/${sessionId}/extension/ask`,
+      extensionConsent: (sessionId: string) => `/session/${sessionId}/extension/consent`,
+      extensionReconfirm: (sessionId: string) => `/session/${sessionId}/extension/reconfirm`,
+      extensionEnd: (sessionId: string) => `/session/${sessionId}/extension/end`,
     },
   },
   dispute: {

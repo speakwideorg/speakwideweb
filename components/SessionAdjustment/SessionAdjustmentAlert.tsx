@@ -5,10 +5,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import AdjustmentReviewModal from './AdjustmentReviewModal';
 import {
-  adjustmentStatusLabel,
   adjustmentSummaryText,
+  clientActionsFor,
   formatMoney,
   isClientActionable,
+  isFlowB,
+  statusLabelFor,
 } from './adjustment.utils';
 
 interface ISessionAdjustmentAlertProps {
@@ -39,7 +41,19 @@ function SessionAdjustmentAlert({
   const adjustment = summary?.activeAdjustment;
   if (!summary?.featureEnabled || !adjustment) return null;
 
-  const actionable = isClientActionable(adjustment);
+  const actionable = isClientActionable(adjustment, summary.actions);
+  const flowB = isFlowB(adjustment);
+  const flowBActions = clientActionsFor(adjustment, summary.actions);
+  let title = actionable
+    ? `Session time adjustment — ${formatMoney(adjustment.balanceDue)} due`
+    : `Session time adjustment — ${statusLabelFor(adjustment)}`;
+  if (flowB) {
+    title = flowBActions.canApprove
+      ? `Extra session time — ${formatMoney(adjustment.balanceDue)} to approve`
+      : `Extra session time — ${statusLabelFor(adjustment)}`;
+  }
+  let buttonText = actionable ? 'Review & Pay' : 'View';
+  if (flowB) buttonText = actionable ? 'Review' : 'View';
 
   return (
     <>
@@ -47,15 +61,11 @@ function SessionAdjustmentAlert({
         severity={actionable ? 'warning' : 'info'}
         action={
           <Button color='inherit' size='small' onClick={() => setOpen(true)}>
-            {actionable ? 'Review & Pay' : 'View'}
+            {buttonText}
           </Button>
         }
       >
-        <AlertTitle>
-          {actionable
-            ? `Session time adjustment — ${formatMoney(adjustment.balanceDue)} due`
-            : `Session time adjustment — ${adjustmentStatusLabel[adjustment.status] ?? adjustment.status}`}
-        </AlertTitle>
+        <AlertTitle>{title}</AlertTitle>
         <Typography variant='body2'>{adjustmentSummaryText(adjustment)}</Typography>
       </Alert>
 
@@ -66,6 +76,10 @@ function SessionAdjustmentAlert({
         adjustment={adjustment}
         sessionRef={sessionRef}
         interpreterName={interpreterName}
+        actions={summary.actions}
+        rules={summary.rules}
+        isEnterprise={summary.isEnterprise}
+        clientRespondBy={summary.clientRespondBy}
       />
     </>
   );

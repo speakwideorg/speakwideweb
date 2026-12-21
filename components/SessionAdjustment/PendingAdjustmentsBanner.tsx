@@ -5,7 +5,26 @@ import { Alert, AlertTitle, Button, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import AdjustmentReviewModal from './AdjustmentReviewModal';
-import { adjustmentSummaryText, formatMoney, isClientActionable } from './adjustment.utils';
+import {
+  adjustmentSummaryText,
+  clientActionsFor,
+  formatMoney,
+  isClientActionable,
+  isFlowB,
+  statusLabelFor,
+} from './adjustment.utils';
+
+const bannerTitleSuffix = (item: IPendingAdjustmentItem, actionable: boolean) => {
+  if (!isFlowB(item.adjustment)) {
+    return actionable
+      ? ` — additional ${formatMoney(item.adjustment.balanceDue)} to approve`
+      : ' — payment processing';
+  }
+  const actions = clientActionsFor(item.adjustment, item.actions);
+  if (actions.canApprove)
+    return ` — extra time, ${formatMoney(item.adjustment.balanceDue)} to approve`;
+  return ` — ${statusLabelFor(item.adjustment)}`;
+};
 
 /** Dashboard banner listing session time adjustments waiting on the client. */
 function PendingAdjustmentsBanner() {
@@ -24,7 +43,7 @@ function PendingAdjustmentsBanner() {
     <>
       <Stack spacing={1.5} mb={2}>
         {items.map(item => {
-          const actionable = isClientActionable(item.adjustment);
+          const actionable = isClientActionable(item.adjustment, item.actions);
           return (
             <Alert
               key={item.adjustment._id}
@@ -37,9 +56,7 @@ function PendingAdjustmentsBanner() {
             >
               <AlertTitle>
                 Session {item.session_ref_number}
-                {actionable
-                  ? ` — additional ${formatMoney(item.adjustment.balanceDue)} to approve`
-                  : ' — payment processing'}
+                {bannerTitleSuffix(item, actionable)}
               </AlertTitle>
               <Typography variant='body2'>{adjustmentSummaryText(item.adjustment)}</Typography>
             </Alert>
@@ -55,6 +72,9 @@ function PendingAdjustmentsBanner() {
           adjustment={selected.adjustment}
           sessionRef={selected.session_ref_number}
           interpreterName={selected.interpreter_name}
+          actions={selected.actions}
+          isEnterprise={selected.isEnterprise}
+          clientRespondBy={selected.clientRespondBy}
         />
       )}
     </>

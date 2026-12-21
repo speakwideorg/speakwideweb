@@ -1,6 +1,8 @@
 import {
   IApproveAdjustmentRes,
+  ICorrectAdjustmentRes,
   IDisputeAdjustmentRes,
+  IEscalateAdjustmentRes,
   IPendingAdjustmentsRes,
   ISessionAdjustmentRes,
 } from '@/typescript/interface/adjustment.interface';
@@ -154,6 +156,30 @@ export const approveAdjustmentApi = async (body: {
   const res = await axiosInstance.post<IApproveAdjustmentRes>(
     endpoints.session.user.approveAdjustment(sessionId),
     paymentMethodId ? { paymentMethodId } : {}
+  );
+  return res.data;
+};
+
+/** Item 8 Stage 1: the client's one correction of the end time. */
+export const correctAdjustmentApi = async (body: {
+  sessionId: string;
+  endTime: string;
+  reason: string;
+}) => {
+  const { sessionId, endTime, reason } = body;
+  const res = await axiosInstance.post<ICorrectAdjustmentRes>(
+    endpoints.session.user.correctAdjustment(sessionId),
+    { endTime, reason }
+  );
+  return res.data;
+};
+
+/** Item 8 Stage 1: ask SpeakWide to decide (after the interpreter declined). */
+export const escalateAdjustmentApi = async (body: { sessionId: string; note?: string }) => {
+  const { sessionId, note } = body;
+  const res = await axiosInstance.post<IEscalateAdjustmentRes>(
+    endpoints.session.user.escalateAdjustment(sessionId),
+    note ? { note } : {}
   );
   return res.data;
 };
