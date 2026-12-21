@@ -815,7 +815,7 @@ const RequestSessionModalContent = ({
                     >
                       <MenuItem value='Male'>Male</MenuItem>
                       <MenuItem value='Female'>Female</MenuItem>
-                      <MenuItem value='Choose not to disclose'>Choose not to disclose</MenuItem>
+                      <MenuItem value='Choose not to disclose'>No preference</MenuItem>
                     </CustomSelect>
                   )}
                 />
