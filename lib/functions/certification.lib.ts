@@ -10,11 +10,11 @@ interface ICertificationState {
 
 export const certificationStatusText = (data?: ICertificationState | null): string => {
   const base = data?.isCertified ? 'Certified' : 'Qualified';
-  return data?.certification_review_pending ? `${base} (certificate under review)` : base;
+  return data?.certification_review_pending ? `${base} · Pending Admin Review` : base;
 };
 
 export const certificationReviewNote =
-  'Uploading a certificate does not change your status right away: the SpeakWide team checks it first. A resume or CV never counts as a certification.';
+  'Uploading, editing or removing a certificate does not change your status right away: the SpeakWide team reviews it first. A resume or CV never counts as a certification.';
 
 export const certificateUploadHint =
   'Official interpreter certifications only (for example court or medical). Please upload your resume or CV in the Resume / CV section instead.';
