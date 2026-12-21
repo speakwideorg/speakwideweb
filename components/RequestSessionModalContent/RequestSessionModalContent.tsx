@@ -118,7 +118,7 @@ const validationSchema = yup.object({
       return Boolean(value);
     }),
   endTime: yup.date().nullable().optional(),
-  preferredGender: yup.string().required('Please select preferred gender'),
+  preferredGender: yup.string().default(''),
   sessionDetails: yup
     .string()
     .test('is-details-required', 'Please enter session details', function (value) {
@@ -818,7 +818,9 @@ const RequestSessionModalContent = ({
             {/* GENDER */}
             <Grid2 size={{ xs: 12 }}>
               <Box className='eachInputBox'>
-                <InputLabel>Preferred Gender</InputLabel>
+                <InputLabel>
+                  Preferred Gender <span>(Optional)</span>
+                </InputLabel>
                 <Controller
                   name='preferredGender'
                   control={control}
