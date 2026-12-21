@@ -1,4 +1,5 @@
 // components/VonageVideoSession.tsx
+import { useCallExtension } from '@/hooks/vonage/useCallExtension';
 import { useChat } from '@/hooks/vonage/useChat';
 import { usePublisher } from '@/hooks/vonage/usePublisher';
 import { useSubscribers } from '@/hooks/vonage/useSubscribers';
@@ -7,8 +8,10 @@ import { useVonageSDK } from '@/hooks/vonage/useVonageSDK';
 import { Alert, Box, CircularProgress, Container, Grid, Typography } from '@mui/material';
 import dynamic from 'next/dynamic';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import { ChatPanel } from './Chat/ChatPanel';
 import { DevicePreviewState } from './DevicePreview';
+import { ExtensionBanner } from './ExtensionBanner';
 
 import {
   ICredentials,
@@ -35,6 +38,8 @@ interface IVonageVideoSessionProps {
     language_two: string;
   };
   isAudio: boolean;
+  /** Item 8 Stage 2: the SpeakWide session id, for the in-call extension. */
+  sessionDbId?: string;
 }
 
 const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
@@ -45,6 +50,7 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
   sessionTime,
   sessionData,
   isAudio,
+  sessionDbId,
 }) => {
   // Memoize credentials to prevent re-creation
   const credentials = useMemo<ICredentials>(
@@ -209,7 +215,9 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
   }, [cycleCamera, videoState.publisher]);
 
   const handleDisconnect = useCallback(() => {
-    const endCallAndExit = () => {
+    const endCallAndExit = async () => {
+      // Item 8 Stage 2: hanging up during an extension ends (and bills) it.
+      await endExtensionRef.current();
       disconnect();
 
       // Try closing the tab/window
@@ -233,11 +241,31 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
 
     if (username && videoState.connected) {
       sendSystemMessage(`${username} left the session`);
-      setTimeout(endCallAndExit, 100);
+      setTimeout(() => void endCallAndExit(), 100);
     } else {
-      endCallAndExit();
+      void endCallAndExit();
     }
   }, [username, videoState.connected, sendSystemMessage, disconnect]);
+
+  // Item 8 Stage 2 (Flow A): in-call extension. The server decides when the
+  // call closes once this is active; otherwise the booked-end timer does.
+  const extension = useCallExtension({
+    sessionId: sessionDbId,
+    connected: videoState.connected,
+    vonageSession: session,
+    onCallShouldEnd: message => {
+      toast(message);
+      handleDisconnectRef.current();
+    },
+  });
+  const endExtensionRef = useRef(extension.endExtension);
+  endExtensionRef.current = extension.endExtension;
+  const handleDisconnectRef = useRef(handleDisconnect);
+  handleDisconnectRef.current = handleDisconnect;
+  const timerEnd =
+    extension.view?.status === 'active' && extension.view.extension?.hardStopAt
+      ? extension.view.extension.hardStopAt
+      : sessionTime.end;
 
   // Memoize onChange handler for username TextField
   const handleUsernameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -332,6 +360,19 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
 
       {videoState.connected && (
         <Box>
+          <ExtensionBanner
+            view={extension.view}
+            controlled={extension.controlled}
+            now={extension.now}
+            busy={extension.busy}
+            cardError={extension.cardError}
+            onAsk={() => void extension.ask()}
+            onAccept={() => void extension.accept()}
+            onDecline={() => void extension.decline()}
+            onReconfirm={() => void extension.reconfirm()}
+            onEndNow={handleDisconnect}
+            onCloseCardError={extension.clearCardError}
+          />
           <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3, px: { xs: 1, sm: 0 } }}>
             <VideoControls
               onToggleAudio={handleToggleAudio}
@@ -360,7 +401,8 @@ const VonageVideoSessionComponent: React.FC<IVonageVideoSessionProps> = ({
                 publisherRef={publisherRef}
                 subscribersRef={subscribersRef}
                 publisherContainerId={publisherContainerId.current}
-                endTime={sessionTime.end}
+                endTime={timerEnd}
+                autoEnd={!extension.controlled}
                 sessionData={sessionData}
                 isAudio={isAudio}
               />

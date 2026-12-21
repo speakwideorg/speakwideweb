@@ -80,6 +80,7 @@ function Session() {
         sessionTime={sessionTime}
         sessionData={sessionData}
         isAudio={isAudio}
+        sessionDbId={typeof id === 'string' ? id : undefined}
       />
     );
   }

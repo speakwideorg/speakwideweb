@@ -32,6 +32,8 @@ interface IVideoLayoutProps {
   subscribersRef: React.RefObject<HTMLDivElement | null>;
   publisherContainerId: string;
   endTime: string;
+  /** False while the in-call extension (Item 8 Stage 2) decides when the call closes. */
+  autoEnd?: boolean;
   sessionData: {
     clientName: string;
     interpreterName: string;
@@ -57,7 +59,7 @@ interface ITimeGap {
   isPast: boolean;
 }
 
-const TimeLeft = ({ endTime }: { endTime: string }) => {
+const TimeLeft = ({ endTime, autoEnd = true }: { endTime: string; autoEnd?: boolean }) => {
   const [time, setTime] = useState<ITimeGap>(() => calculateTimeGap(endTime));
   const hasShownToast = useRef(false);
   const hasEnded = useRef(false);
@@ -74,7 +76,7 @@ const TimeLeft = ({ endTime }: { endTime: string }) => {
         hasShownToast.current = true;
       }
 
-      if (newTime.isPast && !hasEnded.current) {
+      if (newTime.isPast && !hasEnded.current && autoEnd) {
         hasEnded.current = true;
         clearInterval(interval);
         toast.error('Meeting will end shortly.');
@@ -85,7 +87,7 @@ const TimeLeft = ({ endTime }: { endTime: string }) => {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [endTime]);
+  }, [endTime, autoEnd]);
 
   const theme = useTheme();
   return (
@@ -112,6 +114,7 @@ export const VideoLayout: React.FC<IVideoLayoutProps> = ({
   subscribersRef,
   publisherContainerId,
   endTime,
+  autoEnd = true,
   sessionData,
   isAudio = false,
 }) => {
@@ -206,7 +209,7 @@ export const VideoLayout: React.FC<IVideoLayoutProps> = ({
           >
             Your meeting is being recorded
           </Typography>
-          <TimeLeft endTime={endTime} />
+          <TimeLeft endTime={endTime} autoEnd={autoEnd} />
         </Stack>
       </VideoCallDurationWrapper>
 
