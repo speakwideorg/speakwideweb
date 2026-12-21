@@ -2,6 +2,12 @@ import { areaOfInterestApi, langListApi } from '@/api/functions/cms.api';
 import { interpreterProfileUpdateApi } from '@/api/functions/profile.api';
 import { maxFileSize, queryKeys, storageKeys } from '@/config/constants';
 import { onlyNumberInput, safeJsonParse } from '@/lib/functions/_helpers.lib';
+import {
+  certificateUploadHint,
+  certificationReviewNote,
+  resumeAccept,
+  resumeSupportedText,
+} from '@/lib/functions/certification.lib';
 import { InterPreterSignup2 } from '@/lib/schema/auth.schema';
 import { AddProfileDetailsFormWrapper } from '@/styles/StyledComponents/AddProfileDetailsFormWrapper';
 import { InfoBox } from '@/styles/StyledComponents/RequestSessionModalContentWrap';
@@ -42,6 +48,7 @@ const validationSchema: yup.ObjectSchema<IFormData> = InterPreterSignup2;
 
 function AddProfileDetailsForm() {
   const [cetrificateExpiry, setCetrificateExpiry] = useState<string[]>([]);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [verifyModal, setVerifyModal] = useState({ status: false, id: '' });
   const [structuredAddress, setStructuredAddress] = useState<StructuredAddress>({
     address: '',
@@ -215,7 +222,8 @@ function AddProfileDetailsForm() {
     }
     formData.append('gender', data.gender);
     formData.append('objectives', data.aboutMe);
-    formData.append('isCertified', `${Boolean(data.certificatesFiles.length)}`);
+    // Item 14: never send isCertified; certificates are reviewed by the SpeakWide team.
+    if (resumeFile) formData.append('resume_document', resumeFile);
 
     data.certificatesFiles.map(item => formData.append('certificate_documents', item));
     cetrificateExpiry.map(item => formData.append('certificate_expiration_date', item));
@@ -467,7 +475,10 @@ function AddProfileDetailsForm() {
           <Grid2 size={12}>
             <Box className='eachInputBox'>
               <Typography variant='h4' className='inputLabel'>
-                Upload & Attach Certificates / Documents (Maximum 5)
+                Upload Certifications (optional, maximum 5)
+              </Typography>
+              <Typography variant='caption' color='text.secondary' component='p' sx={{ mb: 1 }}>
+                {certificateUploadHint} {certificationReviewNote}
               </Typography>
               <Controller
                 name='certificatesFiles'
@@ -486,6 +497,22 @@ function AddProfileDetailsForm() {
                     errorText={errors.certificatesFiles?.message || ''}
                   />
                 )}
+              />
+            </Box>
+          </Grid2>
+
+          {/* Item 14: Resume / CV (optional, no expiry, never certifies) */}
+          <Grid2 size={12}>
+            <Box className='eachInputBox'>
+              <Typography variant='h4' className='inputLabel'>
+                Upload Resume / CV (optional)
+              </Typography>
+              <FileUploadMultiple
+                supportedFileText={resumeSupportedText}
+                maxFiles={1}
+                accept={resumeAccept}
+                onChange={files => setResumeFile(files[0] || null)}
+                size={maxFileSize}
               />
             </Box>
           </Grid2>

@@ -31,6 +31,7 @@ interface IFileExpiryDateEditProps {
   supportedFileText?: string;
   errorText?: string;
   maxFiles?: number;
+  label?: string;
 }
 
 const formatFileName = (fileName: string) => {
@@ -48,6 +49,7 @@ export const FileExpiryDateEdit: React.FC<IFileExpiryDateEditProps> = ({
   supportedFileText = 'PNG, JPEG, PDF files only 2MB',
   errorText = '',
   maxFiles = 5,
+  label = 'Upload & Attach Certificates / Documents',
 }) => {
   const [keptFiles, setKeptFiles] = useState<IExistingFile[]>(existingFiles);
   const [newFiles, setNewFiles] = useState<INewFileWithExpiry[]>([]);
@@ -91,7 +93,7 @@ export const FileExpiryDateEdit: React.FC<IFileExpiryDateEditProps> = ({
 
   return (
     <Box>
-      <InputLabel>Upload & Attach Certificates / Documents</InputLabel>
+      <InputLabel>{label}</InputLabel>
       <Box className='grey-box'>
         {/* Existing Files Display */}
         {keptFiles.length > 0 && (

@@ -1,7 +1,12 @@
 import { mediaUrl } from '@/api/endpoints';
-import { interpreterProfileUpdateApi } from '@/api/functions/profile.api';
+import {
+  interpreterDocumentDeleteApi,
+  interpreterProfileUpdateApi,
+} from '@/api/functions/profile.api';
 import ButtonCommon from '@/components/layouts/common/ButtonCommon';
-import ProfileEditForm from '@/components/layouts/profile/interpreter/ProfileEditForm';
+import ProfileEditForm, {
+  IResumeState,
+} from '@/components/layouts/profile/interpreter/ProfileEditForm';
 import ProfileEditHead from '@/components/layouts/profile/interpreter/ProfileEditHead';
 import { StructuredAddress } from '@/components/common/AddressAutocomplete';
 import { useInterpreterData } from '@/hooks/react-query/useVisitor';
@@ -25,6 +30,8 @@ const AccountEditInformationInterpreterMain = () => {
   const theme = useTheme();
   const router = useRouter();
   const isResetDone = useRef(false);
+  const [resume, setResume] = useState<IResumeState>({ keepExisting: true, newFile: null });
+  const [isRemovingResume, setIsRemovingResume] = useState(false);
   const [structuredAddress, setStructuredAddress] = useState<StructuredAddress>({
     address: '',
     city: '',
@@ -89,7 +96,23 @@ const AccountEditInformationInterpreterMain = () => {
     mode: 'onChange',
   });
 
-  const onSubmit = (data: IFormData) => {
+  const onSubmit = async (data: IFormData) => {
+    // Item 14: removing the stored resume (without a replacement) is a separate call.
+    const existingResume = interpreterData?.resume_document || '';
+    if (existingResume && !resume.keepExisting && !resume.newFile) {
+      try {
+        setIsRemovingResume(true);
+        await interpreterDocumentDeleteApi({ type: 'resume_document', value: existingResume });
+      } catch (err: any) {
+        toast.error(
+          err?.response?.data?.message || 'Could not remove your resume. Please try again.'
+        );
+        return;
+      } finally {
+        setIsRemovingResume(false);
+      }
+    }
+
     const formData = new FormData();
     formData.append('full_name', data.fullName);
     formData.append('phone', data.phone);
@@ -129,7 +152,10 @@ const AccountEditInformationInterpreterMain = () => {
       formData.append('ein', einToSend);
     }
 
-    formData.append('isCertified', `${Boolean(data.certificates.length)}`);
+    // Item 14: never send isCertified; the SpeakWide team decides certification.
+    if (resume.newFile) {
+      formData.append('resume_document', resume.newFile);
+    }
 
     if (Array.isArray(data.areaOfExpertise)) {
       data.areaOfExpertise.forEach((item: any) => {
@@ -235,6 +261,8 @@ const AccountEditInformationInterpreterMain = () => {
                 handleSubmit={handleSubmit}
                 onSubmit={onSubmit}
                 onAddressSelect={setStructuredAddress}
+                resume={resume}
+                onResumeChange={setResume}
               />
             ) : (
               <Box>
@@ -274,7 +302,7 @@ const AccountEditInformationInterpreterMain = () => {
           variant='contained'
           aria-label='Save'
           className='change-btn'
-          isLoading={profileUpdateMutation.isPending}
+          isLoading={profileUpdateMutation.isPending || isRemovingResume}
           onClick={handleSubmit(onSubmit, onFormError)}
         >
           Save

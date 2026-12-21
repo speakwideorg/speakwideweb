@@ -48,6 +48,7 @@ export const endpoints = {
       profileData: '/interpreter/profile',
       updateProfile: '/interpreter/update-profile',
       changePassword: '/interpreter/change-password',
+      documentDelete: '/interpreter/document-delete',
     },
   },
   subscription: {

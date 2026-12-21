@@ -52,6 +52,10 @@ export interface IProfileInterpreter {
     _id: string;
   }[];
   identity_proofs: string[];
+  /** Item 14: resume/CV, separate from certificates. */
+  resume_document?: string;
+  /** Item 14: a certificate change is waiting for the SpeakWide team. */
+  certification_review_pending?: boolean;
   personaInquiryId: string;
   personaVerifyStatus: 'approved' | 'pending' | 'rejected' | string;
   average_rating: number;

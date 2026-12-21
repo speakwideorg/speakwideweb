@@ -5,12 +5,20 @@ import { FileUploadMultipleEdit } from '@/components/layouts/common/FileUploadMu
 import { maxFileSize, queryKeys } from '@/config/constants';
 import { useInterpreterData } from '@/hooks/react-query/useVisitor';
 import { maskEIN, maskSSN } from '@/lib/functions/_helpers.lib';
+import {
+  certificateUploadHint,
+  certificationReviewNote,
+  certificationStatusText,
+  resumeAccept,
+  resumeSupportedText,
+} from '@/lib/functions/certification.lib';
 import { interpreterProfieUpdateSchema } from '@/lib/schema/profile.schema';
 import InputFieldCommon from '@/ui/CommonInput/CommonInput';
 import CustomSelect from '@/ui/CustomSelect/CustomSelect';
 import MultiSelect from '@/ui/MultiSelect/MultiSelect';
-import { Box, Grid2, InputLabel, MenuItem, TextField } from '@mui/material';
+import { Box, Grid2, InputLabel, MenuItem, TextField, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { Control, Controller, UseFormHandleSubmit } from 'react-hook-form';
 import * as yup from 'yup';
 import AddressAutocomplete, { StructuredAddress } from '@/components/common/AddressAutocomplete';
@@ -22,6 +30,14 @@ interface IProps {
   handleSubmit: UseFormHandleSubmit<IFormData>;
   onSubmit: (data: IFormData) => void;
   onAddressSelect?: (data: StructuredAddress) => void;
+  /** Item 14: resume/CV, kept outside the yup form. */
+  resume?: IResumeState;
+  onResumeChange?: (value: IResumeState) => void;
+}
+
+export interface IResumeState {
+  keepExisting: boolean;
+  newFile: File | null;
 }
 
 const existingIdCardHelper = (initialData: string[] | undefined, currentData: string[]) => {
@@ -62,8 +78,30 @@ const existingCertificateHelper = (
   }
 };
 
-function ProfileEditForm({ control, handleSubmit, onSubmit, onAddressSelect }: IProps) {
+function ProfileEditForm({
+  control,
+  handleSubmit,
+  onSubmit,
+  onAddressSelect,
+  resume,
+  onResumeChange,
+}: IProps) {
   const { interpreterData } = useInterpreterData();
+
+  const existingResumeName = interpreterData?.resume_document || '';
+  const keepExistingResume = resume?.keepExisting ?? true;
+  const existingResumeFiles = useMemo(
+    () =>
+      existingResumeName && keepExistingResume
+        ? [
+            {
+              url: mediaUrl(`interpreter_resume/${existingResumeName}`),
+              filename: existingResumeName,
+            },
+          ]
+        : [],
+    [existingResumeName, keepExistingResume]
+  );
 
   const maskedSSN = interpreterData?.social_security_number
     ? maskSSN(interpreterData.social_security_number)
@@ -380,6 +418,19 @@ function ProfileEditForm({ control, handleSubmit, onSubmit, onAddressSelect }: I
 
         {/* File Sections */}
 
+        {/* Item 14: certification status */}
+        <Grid2 size={{ xs: 12 }}>
+          <Box className='eachInputBox'>
+            <InputLabel>Certification status</InputLabel>
+            <Typography variant='body1' fontWeight={600}>
+              {certificationStatusText(interpreterData)}
+            </Typography>
+            <Typography variant='caption' color='text.secondary' component='p'>
+              {certificationReviewNote}
+            </Typography>
+          </Box>
+        </Grid2>
+
         {/* Certificates with Expiry Date */}
         <Grid2 size={{ md: 6, xs: 12 }}>
           <Controller
@@ -387,6 +438,7 @@ function ProfileEditForm({ control, handleSubmit, onSubmit, onAddressSelect }: I
             control={control}
             render={({ field, fieldState: { error } }) => (
               <FileExpiryDateEdit
+                label='Certifications (with expiry date)'
                 existingFiles={existingCertificateHelper(
                   interpreterData?.certificate_documents,
                   field.value as string[]
@@ -405,6 +457,27 @@ function ProfileEditForm({ control, handleSubmit, onSubmit, onAddressSelect }: I
                 errorText={error?.message || ''}
               />
             )}
+          />
+          <Typography variant='caption' color='text.secondary' component='p' sx={{ mt: 0.5 }}>
+            {certificateUploadHint}
+          </Typography>
+        </Grid2>
+
+        {/* Item 14: Resume / CV (no expiry, never certifies) */}
+        <Grid2 size={{ md: 6, xs: 12 }}>
+          <FileUploadMultipleEdit
+            label='Resume / CV (optional)'
+            existingFiles={existingResumeFiles}
+            supportedFileText={resumeSupportedText}
+            maxFiles={1}
+            accept={resumeAccept}
+            size={maxFileSize}
+            onChange={({ keepUrls, newFiles }) =>
+              onResumeChange?.({
+                keepExisting: keepUrls.length > 0,
+                newFile: newFiles[0] || null,
+              })
+            }
           />
         </Grid2>
 
