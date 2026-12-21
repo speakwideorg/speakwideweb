@@ -5,6 +5,7 @@ import {
   sessionDetailInterpreterApi,
 } from '@/api/functions/session.api';
 import { useUserData } from '@/hooks/react-query/useVisitor';
+import { formatHourlyRate, platformFeeNote, toClientHourlyRate } from '@/lib/functions/pricing.lib';
 import { queryKeys } from '@/config/constants';
 import { RequestSessionModalContentWrap } from '@/styles/StyledComponents/RequestSessionModalContentWrap';
 import CommonAutocomplete from '@/ui/CommonAutoComplete/CommonAutoComplete';
@@ -669,7 +670,11 @@ function SessionEditForm({ id, handleClose, BottomButtonText }: IRequestSessionE
                                 width='100%'
                               >
                                 <Typography>{item.label}</Typography>
-                                {!isEnterprise && <Typography>${item.pricing}/hr</Typography>}
+                                {!isEnterprise && (
+                                  <Typography>
+                                    {formatHourlyRate(toClientHourlyRate(item.pricing))}
+                                  </Typography>
+                                )}
                               </Stack>
                             </MenuItem>
                           ))}
@@ -694,6 +699,16 @@ function SessionEditForm({ id, handleClose, BottomButtonText }: IRequestSessionE
                         automatically set to Video.
                       </Typography>
                     </Stack>
+                  )}
+
+                  {!isEnterprise && (
+                    <Typography
+                      variant='caption'
+                      component='p'
+                      sx={{ color: 'text.secondary', mt: 0.5 }}
+                    >
+                      Rates shown are per hour. {platformFeeNote}
+                    </Typography>
                   )}
 
                   {errors.sessionFormat && (
