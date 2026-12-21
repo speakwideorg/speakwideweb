@@ -111,6 +111,8 @@ export const endpoints = {
       adjustment: (sessionId: string) => `/session/${sessionId}/adjustment`,
       approveAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/approve`,
       disputeAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/dispute`,
+      correctAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/correct`,
+      escalateAdjustment: (sessionId: string) => `/session/${sessionId}/adjustment/escalate`,
       pendingAdjustments: '/session/adjustments/pending',
     },
   },
