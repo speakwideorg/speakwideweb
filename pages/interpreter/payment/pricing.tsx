@@ -1,5 +1,5 @@
 import SubscriptionInterpreterList from '@/components/layouts/Subscription/interpreter/SubscriptionList';
-import PricingInterpreter from '@/components/layouts/Subscription/user/PricingTable';
+import PricingInterpreter from '@/components/layouts/Subscription/interpreter/PricingTable';
 import assest from '@/json/assest';
 import Wrapper from '@/layout/wrapper/Wrapper';
 import { PricingPageStyled } from '@/styles/StyledComponents/PricingPageStyled';

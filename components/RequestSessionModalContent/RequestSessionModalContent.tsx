@@ -2,6 +2,7 @@ import { areaOfInterestApi, langListApi, sessionPricingApi } from '@/api/functio
 import { requestSessionApi, requestSsoSessionApi } from '@/api/functions/session.api';
 import { queryKeys } from '@/config/constants';
 import { useUserData } from '@/hooks/react-query/useVisitor';
+import { formatHourlyRate, platformFeeNote, toClientHourlyRate } from '@/lib/functions/pricing.lib';
 import { RequestSessionModalContentWrap } from '@/styles/StyledComponents/RequestSessionModalContentWrap';
 import CommonAutocomplete from '@/ui/CommonAutoComplete/CommonAutoComplete';
 import InputFieldCommon from '@/ui/CommonInput/CommonInput';
@@ -658,7 +659,11 @@ const RequestSessionModalContent = ({
                                 width='100%'
                               >
                                 <Typography>{item.label}</Typography>
-                                {!isEnterprise && <Typography>${item.pricing}/hr</Typography>}
+                                {!isEnterprise && (
+                                  <Typography>
+                                    {formatHourlyRate(toClientHourlyRate(item.pricing))}
+                                  </Typography>
+                                )}
                               </Stack>
                             </MenuItem>
                           ))}
@@ -677,6 +682,16 @@ const RequestSessionModalContent = ({
                         ASL sessions are video only
                       </Typography>
                     </Stack>
+                  )}
+
+                  {!isEnterprise && (
+                    <Typography
+                      variant='caption'
+                      component='p'
+                      sx={{ color: 'text.secondary', mt: 0.5 }}
+                    >
+                      Rates shown are per hour. {platformFeeNote}
+                    </Typography>
                   )}
 
                   {errors.sessionFormat && (
