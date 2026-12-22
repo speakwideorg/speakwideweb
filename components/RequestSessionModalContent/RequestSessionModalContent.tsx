@@ -2,6 +2,13 @@ import { areaOfInterestApi, langListApi, sessionPricingApi } from '@/api/functio
 import { requestSessionApi, requestSsoSessionApi } from '@/api/functions/session.api';
 import { queryKeys } from '@/config/constants';
 import { useUserData } from '@/hooks/react-query/useVisitor';
+import {
+  industryFrom,
+  languageFrom,
+  serviceTypeFrom,
+  stageInterpreterRequest,
+  trackEvent,
+} from '@/lib/analytics';
 import { RequestSessionModalContentWrap } from '@/styles/StyledComponents/RequestSessionModalContentWrap';
 import CommonAutocomplete from '@/ui/CommonAutoComplete/CommonAutoComplete';
 import InputFieldCommon from '@/ui/CommonInput/CommonInput';
@@ -169,7 +176,10 @@ const RequestSessionModalContent = ({
       isBypassedPayment ? requestSsoSessionApi(body) : requestSessionApi(body),
     onSuccess: data => {
       const secret = data.data?.clientSecret;
+      const analyticsParams = getAnalyticsParams();
       if (!isBypassedPayment && secret) {
+        // Counted once payment succeeds (see request-session page)
+        stageInterpreterRequest(analyticsParams);
         getPaymentData?.({
           paymentIntentId: data.data.paymentIntentId ?? '',
           amount: data.data.amount ?? 0,
@@ -182,6 +192,7 @@ const RequestSessionModalContent = ({
         return;
       }
 
+      trackEvent('interpreter_request_submitted', analyticsParams);
       toast.success('Session request submitted successfully');
       onRequestSuccess?.();
       handleClose();
@@ -412,6 +423,13 @@ const RequestSessionModalContent = ({
     setValue,
     getValues,
   ]);
+
+  const getAnalyticsParams = () => ({
+    user_type: 'client',
+    service_type: serviceTypeFrom(selectedSession?.label),
+    interpretation_language: languageFrom(lang1Watch?.label, lang2Watch?.label),
+    industry: industryFrom(selectedInterest?.label),
+  });
 
   const onSubmit: SubmitHandler<TFormValues> = async data => {
     let startDateTime: dayjs.Dayjs;

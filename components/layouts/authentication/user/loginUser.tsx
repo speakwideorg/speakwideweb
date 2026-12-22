@@ -6,6 +6,7 @@ import {
   resendPhoneOtpApi,
 } from '@/api/functions/auth.api';
 import { storageKeys } from '@/config/constants';
+import { trackLogin } from '@/lib/analytics';
 import { refreshFCMToken, requestNotificationPermission } from '@/lib/fcm-helpers';
 import { isSubscriptionActiveOrTrial } from '@/lib/functions/_helpers.lib';
 import {
@@ -114,6 +115,7 @@ export default function LoginUser() {
       toast.error('Please add business data.');
       setCookieClient(storageKeys.cookies.onBoardToken, data.token);
       setCookieClient(storageKeys.cookies.userRole, 'user');
+      trackLogin('client', 'onboarding');
       router.push('/user/onboard/business-details');
       return;
     }
@@ -126,6 +128,7 @@ export default function LoginUser() {
       }
       setCookieClient(storageKeys.cookies.onBoardToken, data.token);
       setCookieClient(storageKeys.cookies.userRole, 'user');
+      trackLogin('client', 'onboarding');
       router.push('/user/payment/pricing/');
       return;
     }
@@ -137,6 +140,7 @@ export default function LoginUser() {
     if (remember && data.refresh_token) {
       setCookieClient(storageKeys.cookies.refreshToken, data.refresh_token);
     }
+    trackLogin('client', 'active');
     router.push('/user/dashboard/');
   };
 

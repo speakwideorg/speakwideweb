@@ -5,6 +5,7 @@ import StripeSection from '@/components/PaymentMethodMain/StripeSection';
 import RequestSessionModalContent from '@/components/RequestSessionModalContent/RequestSessionModalContent';
 import { queryKeys } from '@/config/constants';
 import { useUserData } from '@/hooks/react-query/useVisitor';
+import { trackStagedInterpreterRequest } from '@/lib/analytics';
 import DashboardWrapper from '@/layout/DashboardWrapper/DashboardWrapper';
 import { queryClient } from '@/pages/_app';
 import { RequestSessionWrapper } from '@/styles/StyledComponents/RequestSessionWrapper';
@@ -311,6 +312,7 @@ const RequestSession = () => {
                   before_price={paymentData.before_price}
                   platform_fee_amount={paymentData.platform_fee_amount}
                   onSuccess={() => {
+                    trackStagedInterpreterRequest();
                     toast.success('Session request successful!');
                     resetAllSessionState();
                   }}

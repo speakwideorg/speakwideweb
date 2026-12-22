@@ -1,5 +1,6 @@
 import { loginInterpreterApi } from '@/api/functions/auth.api';
 import { storageKeys } from '@/config/constants';
+import { trackLogin } from '@/lib/analytics';
 import { refreshFCMToken, requestNotificationPermission } from '@/lib/fcm-helpers';
 import { isSubscriptionActiveOrTrial } from '@/lib/functions/_helpers.lib';
 import { getCookie, setCookieClient } from '@/lib/functions/storage.lib';
@@ -48,6 +49,7 @@ export default function LoginInterpreter() {
         sessionStorage.setItem(storageKeys.sessionStorage.onBoardData, JSON.stringify(loginData));
         setCookieClient(storageKeys.cookies.onBoardToken, data.token);
         setCookieClient(storageKeys.cookies.userRole, 'interpreter');
+        trackLogin('interpreter', 'onboarding');
         router.push('/interpreter/onboard/add-profile-details');
         return;
       }
@@ -56,6 +58,7 @@ export default function LoginInterpreter() {
         sessionStorage.setItem(storageKeys.sessionStorage.onBoardData, JSON.stringify(loginData));
         setCookieClient(storageKeys.cookies.onBoardToken, data.token);
         setCookieClient(storageKeys.cookies.userRole, 'interpreter');
+        trackLogin('interpreter', 'onboarding');
         router.push(`/interpreter/onboard/verify-user/?id=${loginData._id}`);
         return;
       }
@@ -64,6 +67,7 @@ export default function LoginInterpreter() {
         sessionStorage.setItem(storageKeys.sessionStorage.onBoardData, JSON.stringify(loginData));
         setCookieClient(storageKeys.cookies.onBoardToken, data.token);
         setCookieClient(storageKeys.cookies.userRole, 'interpreter');
+        trackLogin('interpreter', 'onboarding');
         router.push('/interpreter/onboard/set-availabality/');
         return;
       }
@@ -76,6 +80,7 @@ export default function LoginInterpreter() {
         }
         setCookieClient(storageKeys.cookies.onBoardToken, data.token);
         setCookieClient(storageKeys.cookies.userRole, 'interpreter');
+        trackLogin('interpreter', 'onboarding');
         router.push('/interpreter/payment/pricing/');
         return;
       }
@@ -84,6 +89,7 @@ export default function LoginInterpreter() {
         toast.error('Link your bank account.');
         setCookieClient(storageKeys.cookies.onBoardToken, data.token);
         setCookieClient(storageKeys.cookies.userRole, 'interpreter');
+        trackLogin('interpreter', 'onboarding');
         router.push('/interpreter/payment/add-bank-account/');
         return;
       }
@@ -94,6 +100,7 @@ export default function LoginInterpreter() {
       setCookieClient(storageKeys.cookies.jwtToken, data.token);
       setCookieClient(storageKeys.cookies.userRole, 'interpreter');
 
+      trackLogin('interpreter', 'active');
       router.push('/interpreter/dashboard/');
     },
   });

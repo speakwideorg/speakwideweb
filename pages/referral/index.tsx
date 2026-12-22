@@ -1,6 +1,7 @@
 import { langListApi } from '@/api/functions/cms.api';
 import { createReferralApi } from '@/api/functions/referral.api';
 import Wrapper from '@/layout/wrapper/Wrapper';
+import { trackBusinessInquiry, trackEvent } from '@/lib/analytics';
 import {
   Alert,
   Autocomplete,
@@ -22,13 +23,6 @@ interface ILanguage {
   _id: string;
   language_display_name: string;
 }
-
-/** Fires a GA event when analytics is present. Silent otherwise. */
-const track = (event: string, params: Record<string, unknown> = {}) => {
-  if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
-    (window as any).gtag('event', event, params);
-  }
-};
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -58,7 +52,7 @@ function Referral() {
 
   useEffect(() => {
     if (!router.isReady) return;
-    track('referral_page_view', { referral_source: source || 'direct' });
+    trackEvent('referral_page_view', { referral_source: source || 'direct' });
   }, [router.isReady, source]);
 
   useEffect(() => {
@@ -78,7 +72,7 @@ function Referral() {
   const onFirstInput = () => {
     if (startedTracked.current) return;
     startedTracked.current = true;
-    track('referral_form_started', { referral_source: source || 'direct' });
+    trackEvent('referral_form_started', { referral_source: source || 'direct' });
   };
 
   const validate = () => {
@@ -116,7 +110,15 @@ function Referral() {
         setSubmitError(res?.message || 'Something went wrong. Please try again.');
         return;
       }
-      track('referral_submitted', { referral_source: source || 'direct' });
+      // The API answers "success" to a repeat within two minutes; count the first only
+      if (!res?.data?.duplicate) {
+        trackEvent('referral_submitted', { referral_source: source || 'direct' });
+        trackBusinessInquiry({
+          inquiry_type: 'interpreter_request',
+          interpretation_language: language?.language_display_name,
+          referral_source: source || 'direct',
+        });
+      }
       setDone(true);
     } catch (err: any) {
       setSubmitError(

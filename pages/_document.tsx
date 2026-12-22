@@ -30,19 +30,7 @@ export default function MyDocument(props: IMyDocumentProps) {
             process.env.NEXT_PUBLIC_MAP_API_KEY || ''
           }&libraries=places`}
         />
-        {/* Google Analytics 4 */}
-        <Script
-          strategy='afterInteractive'
-          src='https://www.googletagmanager.com/gtag/js?id=G-ZMGPKCG72S'
-        />
-        <Script strategy='afterInteractive' id='google-analytics'>
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-ZMGPKCG72S');
-          `}
-        </Script>
+        {/* Google Analytics 4 is started by components/AnalyticsTracker */}
         {/* Microsoft Clarity */}
         <Script strategy='afterInteractive' id='microsoft-clarity'>
           {`
