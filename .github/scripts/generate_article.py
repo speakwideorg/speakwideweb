@@ -87,7 +87,7 @@ category: compliance|legal|medical|business|industry
 [Article body in markdown]
 
 ===REVIEW-NOTES===
-- One bullet for EVERY factual, statistical or legal claim in the article, with the
+- One short bullet for EVERY factual, statistical or legal claim in the article, with the
   source you relied on and how confident you are (high/medium/low).
 """
 
@@ -159,7 +159,7 @@ def generate(topic, today, titles):
         )
     message = client.messages.create(
         model=MODEL,
-        max_tokens=4000,
+        max_tokens=16000,
         system=SYSTEM_PROMPT,
         messages=[{
             "role": "user",
