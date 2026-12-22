@@ -1,7 +1,7 @@
 ---
 title: VRI vs OPI: Choosing the Right Remote Interpretation Format
 date: 2026-04-10
-excerpt: Video Remote Interpreting and Over-the-Phone Interpreting each serve distinct use cases. We break down when to use which — and how to document both.
+excerpt: Video Remote Interpreting and Over-the-Phone Interpreting each serve distinct use cases. We break down when to use which, and the quality standards that apply to each.
 category: industry
 ---
 
@@ -35,7 +35,7 @@ VRI connects a client, service provider, and interpreter via a secure video plat
 
 ## What Is OPI (Over-the-Phone Interpreting)?
 
-OPI connects parties via a standard phone call with a three-way bridge. No video is required — just a phone line and a certified interpreter.
+OPI connects parties via a standard phone call with a three-way bridge. No video is required — just a phone line and a qualified interpreter.
 
 **Best for:**
 - Emergency calls and urgent situations
@@ -68,15 +68,23 @@ OPI connects parties via a standard phone call with a three-way bridge. No video
 
 ## Compliance Considerations
 
-Both VRI and OPI are accepted under HIPAA, Title VI, and ADA guidelines — provided the interpreter is certified and the session is documented. The key requirement is that the interpreter is **qualified** for the subject matter, regardless of the delivery format.
+Federal language access rules generally focus on whether the interpreter is **qualified** and the communication is effective, not on one delivery format. Both VRI and OPI can be acceptable when they meet the applicable standards:
 
-Speakwide provides HIPAA-compliant infrastructure for both VRI and OPI sessions, with automatic documentation generated at the end of every booking.
+- **Health care (ACA Section 1557).** Covered health programs must use qualified interpreters. When they use remote interpreting, the regulations set quality standards: video must be real-time and full-motion, with an image large enough to show the interpreter's and the participant's faces, clear audio, and user training. Audio interpreting must be real-time and clear, without lags (45 CFR 92.201(f)–(g)).
+- **Sign language (ADA and Section 504).** VRI for deaf and hard-of-hearing people has its own performance standards under the ADA regulations, and it will not be effective in every situation. Sometimes an on-site interpreter is needed.
+- **Privacy (HIPAA).** HIPAA does not require interpretation, and it does not favor one format. It does govern patient information. A remote interpreting service that handles protected health information for a health care provider generally needs appropriate safeguards and a business associate agreement.
+
+Keeping a simple record of each session (date, language, format, and interpreter or vendor) is good practice. It helps you show that you provided language assistance if questions come up later.
 
 ## Which Should You Use?
 
 - **Use VRI** for medical visits, legal proceedings, mental health, and any situation where seeing the interpreter matters.
 - **Use OPI** for quick interactions, emergencies, field work, and situations where video access isn't reliable.
 
-Speakwide supports both — and lets you choose at the time of booking, with no format lock-in.
+Speakwide supports VRI, OPI, and on-site interpretation, so you can choose the format that fits each situation.
 
-[Book a certified interpreter today →](https://speakwide.com)
+[Create a free business profile on Speakwide →](https://speakwide.com/auth/sign-up/?type=organization)
+
+---
+
+*Updated December 2026. General information, not legal advice.*
