@@ -15,7 +15,7 @@ import {
   ISessionDetailInterpreterRes,
   ISessionFeedback,
 } from '@/typescript/interface/session.interface';
-import axiosInstance from '../axiosInstance';
+import axiosInstance, { uploadRequestConfig } from '../axiosInstance';
 import { endpoints } from '../endpoints';
 
 interface IClientListBody {
@@ -43,7 +43,8 @@ export const getInterpreterSessions = async (body: IClientListBody) => {
 export const requestSessionApi = async (body: FormData) => {
   const res = await axiosInstance.post<IRequestSessionRes>(
     endpoints.session.user.requestSession,
-    body
+    body,
+    uploadRequestConfig
   );
   return res.data;
 };
@@ -51,7 +52,8 @@ export const requestSessionApi = async (body: FormData) => {
 export const requestSsoSessionApi = async (body: FormData) => {
   const res = await axiosInstance.post<IRequestSessionRes>(
     endpoints.session.user.ssoRequestSession,
-    body
+    body,
+    uploadRequestConfig
   );
   return res.data;
 };
@@ -94,14 +96,19 @@ export const getInterpreterPublicProfileApi = async (id: string) => {
 };
 
 export const editSessionApi = async (body: FormData) => {
-  const res = await axiosInstance.post<IEditSessionRes>(endpoints.session.user.edit, body);
+  const res = await axiosInstance.post<IEditSessionRes>(
+    endpoints.session.user.edit,
+    body,
+    uploadRequestConfig
+  );
   return res.data;
 };
 
 export const editSsoSessionApi = async (body: FormData) => {
   const res = await axiosInstance.post<IEditSessionRes>(
     endpoints.session.user.ssoEditSession,
-    body
+    body,
+    uploadRequestConfig
   );
   return res.data;
 };

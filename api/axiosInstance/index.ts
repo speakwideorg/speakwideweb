@@ -6,8 +6,17 @@ import axios, { AxiosError, AxiosResponse } from 'axios';
 import { parseCookies } from 'nookies';
 import { baseUrlApi } from '../endpoints';
 
+// No request may wait forever: with no timeout a stalled request (e.g. a
+// multipart upload over a weak connection) leaves its spinner running for good.
+export const defaultRequestTimeoutMs = 30_000;
+// File uploads (multipart FormData) get longer, so several photos/PDFs over a
+// slow connection still finish, but they too fail cleanly in the end.
+export const uploadRequestTimeoutMs = 120_000;
+export const uploadRequestConfig = { timeout: uploadRequestTimeoutMs };
+
 const axiosInstance = axios.create({
   baseURL: baseUrlApi,
+  timeout: defaultRequestTimeoutMs,
 });
 
 axiosInstance.interceptors.request.use(config => {

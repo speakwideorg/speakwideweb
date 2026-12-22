@@ -71,8 +71,6 @@ export const globalCatchWarning = (response: AxiosResponse<BaseApiResponse>) => 
 };
 
 export const globalCatchError = (error: AxiosError<BaseApiResponse>) => {
-  let message = 'Something went wrong';
-
   if (error.response?.data?.message === 'ILOGINOTHER') {
     window.location.href = '/logout';
     return;
@@ -91,14 +89,40 @@ export const globalCatchError = (error: AxiosError<BaseApiResponse>) => {
     }
   }
 
-  if (error.response?.data?.message) {
-    message = error.response?.data.message;
-  }
+  // A request this app cancelled itself is not an error for the user.
+  if (error.code === 'ERR_CANCELED') return;
+
+  const message = describeRequestError(error);
   toast.error(message);
   eventEmitter.emit(events.showNotification, {
     message,
     options: { variant: 'error' },
   });
+};
+
+/**
+ * A message the user can act on. Proxies answer 413 / 502 / 504 with an HTML
+ * page (no JSON message), and timeouts and dropped connections have no
+ * response at all, so those would otherwise all read "Something went wrong".
+ */
+export const describeRequestError = (error: AxiosError<BaseApiResponse>): string => {
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+    return 'Request timed out. Please check your connection or upload smaller files and try again.';
+  }
+  const data = error.response?.data;
+  const backendMessage = data && typeof data === 'object' ? data.message : undefined;
+  if (typeof backendMessage === 'string' && backendMessage.trim()) return backendMessage;
+  const status = error.response?.status;
+  if (status === 413) {
+    return 'Uploaded files are too large. Please keep each file under 15 MB and try again.';
+  }
+  if (status === 502 || status === 503 || status === 504) {
+    return 'The server took too long to respond. Please try again in a moment.';
+  }
+  if (!error.response) {
+    return 'Network error. Please check your internet connection and try again.';
+  }
+  return 'Something went wrong';
 };
 
 export const onlyNumberInput = (event: React.KeyboardEvent<HTMLInputElement>) => {
