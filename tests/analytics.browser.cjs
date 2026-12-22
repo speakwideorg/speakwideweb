@@ -6,7 +6,7 @@
  *
  *   npm run build                                 (with NEXT_APP_BASE_URL=http://localhost:14500,
  *                                                  NEXT_APP_TOKEN_NAME=sw-token, NEXT_APP_PROJECT_NAME=SpeakWide)
- *   NODE_OPTIONS="--require ./tests/fixtures/articles-server.cjs" npx next start -p 14384
+ *   TZ=UTC NODE_OPTIONS="--require ./tests/fixtures/articles-server.cjs" npx next start -p 14384
  *   npm run test:analytics:browser
  *
  * The site is opened as http://speakwide.com:14384, mapped to this computer, because
@@ -437,9 +437,19 @@ const tests = {
         window.setInterval = (fn, ms, ...rest) => real(fn, ms === 1000 ? 20 : ms, ...rest);
       },
     });
+    // Production renders in UTC and readers are in the US: dates must match, or React
+    // rebuilds the page
+    await t.page.emulateTimezone('America/New_York');
+    const pageErrors = [];
+    t.page.on('pageerror', e => pageErrors.push(e.message));
+    await t.page.emulateCPUThrottling(4); // slow enough to count the view before the rebuild
     await t.goto(onArticle);
     await t.page.waitForSelector('[data-article-slug]');
-    await new Promise(r => setTimeout(r, 1500));
+    await new Promise(r => setTimeout(r, 3000));
+    await t.page.emulateCPUThrottling(1);
+    const shown = await t.page.$eval('[data-article-slug]', el => el.innerText);
+    assert.ok(shown.includes('January 1, 2026'), 'article date is not shifted by timezone');
+    assert.deepEqual(pageErrors, [], 'page is not rebuilt');
     assert.equal(t.count('article_scroll_depth'), 0, 'nothing before the reader scrolls');
     await t.page.evaluate(async () => {
       for (let y = 0; y <= document.body.scrollHeight; y += 300) {

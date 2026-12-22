@@ -97,6 +97,7 @@ export default function InsightsPage({ articles }: IInsightsProps) {
                               year: 'numeric',
                               month: 'long',
                               day: 'numeric',
+                              timeZone: 'UTC',
                             })
                           : ''}
                       </Typography>
