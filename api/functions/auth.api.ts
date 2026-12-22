@@ -7,7 +7,7 @@ import {
   IPersonaVerify,
   IVerifyOtpForgot,
 } from '@/typescript/interface/auth.interface';
-import axiosInstance from '../axiosInstance';
+import axiosInstance, { uploadRequestConfig } from '../axiosInstance';
 import { endpoints } from '../endpoints';
 
 type TVerifyPayload =
@@ -93,7 +93,11 @@ interface IInterpreterSignUpV2 {
 }
 
 export const signUpMutation = async (body: FormData) => {
-  const res = await axiosInstance.post<IgetSignUpQuery>(endpoints.auth.user.signUp, body);
+  const res = await axiosInstance.post<IgetSignUpQuery>(
+    endpoints.auth.user.signUp,
+    body,
+    uploadRequestConfig
+  );
 
   return res;
 };
@@ -114,7 +118,11 @@ export const resendPhoneOtpApi = async (body: { phone: string; role: string; typ
 };
 
 export const createBusinessApi = async (formData: FormData) => {
-  const res = await axiosInstance.post(endpoints.onBoard.user.businessCreate, formData);
+  const res = await axiosInstance.post(
+    endpoints.onBoard.user.businessCreate,
+    formData,
+    uploadRequestConfig
+  );
   return res.data;
 };
 
@@ -167,7 +175,11 @@ export const setNewPassForgotApi = async (body: ISetNewPass) => {
 };
 
 export const signupInterpreterApi = async (body: FormData) => {
-  const res = await axiosInstance.post<IInterSignupRes>(endpoints.auth.interpreter.signUp, body);
+  const res = await axiosInstance.post<IInterSignupRes>(
+    endpoints.auth.interpreter.signUp,
+    body,
+    uploadRequestConfig
+  );
   return res.data;
 };
 

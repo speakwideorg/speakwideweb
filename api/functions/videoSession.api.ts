@@ -3,7 +3,7 @@ import {
   IChatHistoryRes,
   IVonageTokenRes,
 } from '@/typescript/interface/vonage.interface';
-import axiosInstance from '../axiosInstance';
+import axiosInstance, { uploadRequestConfig } from '../axiosInstance';
 import { endpoints } from '../endpoints';
 
 interface ISaveChatPayload {
@@ -13,7 +13,11 @@ interface ISaveChatPayload {
 }
 
 export const uploadFileApi = async (body: FormData) => {
-  const res = await axiosInstance.post<IChatFileRes>(endpoints.videoSession.chat.fileUpload, body);
+  const res = await axiosInstance.post<IChatFileRes>(
+    endpoints.videoSession.chat.fileUpload,
+    body,
+    uploadRequestConfig
+  );
   return res.data;
 };
 

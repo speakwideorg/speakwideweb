@@ -5,7 +5,7 @@ import {
   IDisputeListRes,
   IDisputeRes,
 } from '@/typescript/interface/dispute.interface';
-import axiosInstance from '../axiosInstance';
+import axiosInstance, { uploadRequestConfig } from '../axiosInstance';
 import { endpoints } from '../endpoints';
 
 export const disputeCategoryListApi = async (type: string) => {
@@ -16,7 +16,7 @@ export const disputeCategoryListApi = async (type: string) => {
 };
 
 export const createDisputeApi = async (body: FormData) => {
-  const res = await axiosInstance.post(endpoints.dispute.user.create, body);
+  const res = await axiosInstance.post(endpoints.dispute.user.create, body, uploadRequestConfig);
   return res.data;
 };
 
@@ -35,7 +35,11 @@ export const disputeListUserApi = async (body: {
 };
 
 export const createDisputeIntApi = async (body: FormData) => {
-  const res = await axiosInstance.post(endpoints.dispute.interpreter.create, body);
+  const res = await axiosInstance.post(
+    endpoints.dispute.interpreter.create,
+    body,
+    uploadRequestConfig
+  );
   return res.data;
 };
 

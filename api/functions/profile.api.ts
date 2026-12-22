@@ -1,5 +1,5 @@
 import { IProfileInterpreterRes, IUserRes } from '@/typescript/interface/profile.interface';
-import axiosInstance from '../axiosInstance';
+import axiosInstance, { uploadRequestConfig } from '../axiosInstance';
 import { endpoints } from '../endpoints';
 
 export const userProfileApi = async () => {
@@ -15,12 +15,20 @@ export const interpreterProfileApi = async () => {
 };
 
 export const interpreterProfileUpdateApi = async (body: FormData) => {
-  const res = await axiosInstance.post(endpoints.profile.interpreter.updateProfile, body);
+  const res = await axiosInstance.post(
+    endpoints.profile.interpreter.updateProfile,
+    body,
+    uploadRequestConfig
+  );
   return res.data;
 };
 
 export const userProfileUpdateApi = async (body: FormData) => {
-  const res = await axiosInstance.post(endpoints.profile.user.updateProfile, body);
+  const res = await axiosInstance.post(
+    endpoints.profile.user.updateProfile,
+    body,
+    uploadRequestConfig
+  );
   return res.data;
 };
 
