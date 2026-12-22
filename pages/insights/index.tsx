@@ -1,3 +1,9 @@
+import {
+  articleFileToSlug,
+  fetchArticleMarkdown,
+  listArticleFiles,
+  parseArticle,
+} from '@/lib/githubArticles';
 import Wrapper from '@/layout/wrapper/Wrapper';
 import { Box, Card, CardContent, Chip, Container, Grid, Typography } from '@mui/material';
 import { GetServerSideProps } from 'next';
@@ -106,54 +112,31 @@ export default function InsightsPage({ articles }: IInsightsProps) {
   );
 }
 
-function rawFileNameToSlug(filename: string): string {
-  return filename.replace(/\.mdx?$/i, '').replace(/^\d{4}-\d{2}-\d{2}-/, '');
-}
-
-function parseFrontmatter(content: string): Record<string, string> {
-  const match = content.match(/^---\n([\s\S]*?)\n---/);
-  if (!match) return {};
-  const result: Record<string, string> = {};
-  match[1]?.split('\n').forEach(line => {
-    const colonIdx = line.indexOf(':');
-    if (colonIdx > -1) result[line.slice(0, colonIdx).trim()] = line.slice(colonIdx + 1).trim();
-  });
-  return result;
-}
-
 export const getServerSideProps: GetServerSideProps = async () => {
   const articlesMap = new Map<string, IArticle>();
 
   try {
-    const res = await fetch('https://api.github.com/repos/mgenece/speakwideweb/contents/articles', {
-      headers: { Accept: 'application/vnd.github.v3+json' },
-    });
-    if (res.ok) {
-      const files: Array<{ name: string; download_url: string | null }> = await res.json();
-      const mdFiles = files.filter(
-        (f): f is { name: string; download_url: string } =>
-          (f.name.endsWith('.md') || f.name.endsWith('.mdx')) && !!f.download_url
-      );
-      await Promise.all(
-        mdFiles.map(async file => {
-          const slug = rawFileNameToSlug(file.name);
-          if (!articlesMap.has(slug)) {
-            const contentRes = await fetch(file.download_url);
-            const raw = await contentRes.text();
-            const fm = parseFrontmatter(raw);
-            articlesMap.set(slug, {
-              slug,
-              title: fm.title ?? '',
-              date: fm.date ?? '',
-              excerpt: fm.excerpt ?? '',
-              category: fm.category ?? 'Industry',
-            });
-          }
-        })
-      );
-    }
+    const mdFiles = await listArticleFiles();
+    await Promise.all(
+      mdFiles.map(async file => {
+        const slug = articleFileToSlug(file.name);
+        if (articlesMap.has(slug)) return;
+        try {
+          const { frontmatter: fm } = parseArticle(await fetchArticleMarkdown(file));
+          articlesMap.set(slug, {
+            slug,
+            title: fm.title ?? '',
+            date: fm.date ?? '',
+            excerpt: fm.excerpt ?? '',
+            category: fm.category ?? 'Industry',
+          });
+        } catch {
+          // Skip an article that can't be loaded rather than failing the whole list
+        }
+      })
+    );
   } catch {
-    // GitHub API fallback
+    // GitHub unreachable and nothing cached yet: show the empty state
   }
 
   const articles = Array.from(articlesMap.values()).sort(
