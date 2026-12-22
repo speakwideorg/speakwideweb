@@ -14,7 +14,8 @@ import {
 } from '@mui/material';
 import { SxProps, Theme } from '@mui/material/styles';
 import NextLink from 'next/link';
-import { useState } from 'react';
+import { submitContact } from '@/lib/submitContact';
+import React, { useState } from 'react';
 
 import {
   blue,
@@ -405,6 +406,22 @@ const footerCompany = [
 // ─── Component ───────────────────────────────────────────────────────────────
 function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [subEmail, setSubEmail] = useState('');
+  const [subStatus, setSubStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [subError, setSubError] = useState('');
+
+  async function onSubscribe(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubStatus('sending');
+    setSubError('');
+    const failure = await submitContact({ kind: 'newsletter', email: subEmail.trim() });
+    if (failure) {
+      setSubError(failure);
+      setSubStatus('idle');
+    } else {
+      setSubStatus('sent');
+    }
+  }
 
   const navLinks = [
     { label: 'How It Works', href: '#how-it-works' },
@@ -2099,33 +2116,57 @@ function LandingPage() {
             Subscribe for early access and platform updates — or create your profile right now and
             get instant access to professional interpreters.
           </Typography>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} mb={2}>
-            <InputBase
-              placeholder='Enter your work email address'
-              sx={{
-                flex: 1,
-                bgcolor: 'rgba(255,255,255,0.10)',
-                borderRadius: 50,
-                px: 2.5,
-                py: 1.25,
-                color: '#fff',
-                border: '1px solid rgba(255,255,255,0.2)',
-                fontSize: 15,
-                '&::placeholder': { color: 'rgba(255,255,255,0.45)' },
-              }}
-            />
-            <Button
-              sx={{
-                ...pillBtn,
-                bgcolor: lavender,
-                color: navy,
-                whiteSpace: 'nowrap',
-                '&:hover': { bgcolor: '#d4b8ff' },
-              }}
+          {subStatus === 'sent' ? (
+            <Typography sx={{ color: '#fff', mb: 2 }} role='status'>
+              Thanks, you&apos;re on the list.
+            </Typography>
+          ) : (
+            <Stack
+              component='form'
+              onSubmit={onSubscribe}
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.25}
+              mb={2}
             >
-              Subscribe for Updates
-            </Button>
-          </Stack>
+              <InputBase
+                type='email'
+                required
+                value={subEmail}
+                onChange={e => setSubEmail(e.target.value)}
+                inputProps={{ 'aria-label': 'Work email address' }}
+                placeholder='Enter your work email address'
+                sx={{
+                  flex: 1,
+                  bgcolor: 'rgba(255,255,255,0.10)',
+                  borderRadius: 50,
+                  px: 2.5,
+                  py: 1.25,
+                  color: '#fff',
+                  border: '1px solid rgba(255,255,255,0.2)',
+                  fontSize: 15,
+                  '&::placeholder': { color: 'rgba(255,255,255,0.45)' },
+                }}
+              />
+              <Button
+                type='submit'
+                disabled={subStatus === 'sending'}
+                sx={{
+                  ...pillBtn,
+                  bgcolor: lavender,
+                  color: navy,
+                  whiteSpace: 'nowrap',
+                  '&:hover': { bgcolor: '#d4b8ff' },
+                }}
+              >
+                {subStatus === 'sending' ? 'Subscribing…' : 'Subscribe for Updates'}
+              </Button>
+            </Stack>
+          )}
+          {subError && (
+            <Typography sx={{ color: '#fff', mb: 2 }} role='alert'>
+              {subError}
+            </Typography>
+          )}
           <Typography sx={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', mb: 3 }}>
             No spam. Early access, compliance resources, and platform news only.
           </Typography>

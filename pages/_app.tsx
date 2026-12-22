@@ -1,5 +1,6 @@
 import EventListeners from '@/components/EventListener/EventListener';
 import NotificationProvider from '@/components/layouts/NotificationProvider';
+import { trackConversionClicks } from '@/lib/analytics';
 import { checkWindow } from '@/lib/functions/_helpers.lib';
 import MuiThemeProvider from '@/mui-theme/MuiThemeProvider';
 import { persistor, store } from '@/redux-toolkit/store/store';
@@ -63,6 +64,8 @@ function SafePersistGate({ children }: { children: React.ReactNode }) {
 export default function CustomApp(props: ICustomAppProps) {
   const { Component, pageProps } = props;
   fixSSRLayout();
+
+  React.useEffect(() => trackConversionClicks(), []);
 
   // if (process.env.NEXT_APP_ENV === 'development') {
   //   setupLocatorUI();

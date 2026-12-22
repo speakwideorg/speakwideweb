@@ -120,7 +120,10 @@ export default function Footer() {
                 <Link href='#compliance'>Compliance</Link>
               </li>
               <li>
-                <Link href='tel:3053308071'>Contact</Link>
+                <Link href='#contact'>Contact Us</Link>
+              </li>
+              <li>
+                <a href='tel:+13053308071'>Call 305-330-8071</a>
               </li>
             </ul>
           </div>

@@ -13,7 +13,13 @@ export default function TrustBar() {
       <div className='sw-trust-inner'>
         {items.map(item => (
           <div key={item} className='sw-trust-item'>
-            {item}
+            {item.startsWith('📞') ? (
+              <a href='tel:+13053308071' style={{ color: 'inherit' }}>
+                {item}
+              </a>
+            ) : (
+              item
+            )}
           </div>
         ))}
       </div>
