@@ -5,7 +5,7 @@
  * on every request, unauthenticated. GitHub allows 60 unauthenticated API calls
  * per hour per IP, so under modest traffic the Insights list came back empty and
  * article pages returned 404. These helpers:
- *   - cache responses in memory for CACHE_TTL_MS,
+ *   - cache responses in memory for 10 minutes,
  *   - share one in-flight request between concurrent callers,
  *   - keep serving the last good copy if GitHub fails or rate-limits us,
  *   - send a token when GITHUB_TOKEN is set (5,000 calls/hour instead of 60).
@@ -13,9 +13,9 @@
  * Server-only: never import this from client components (it reads GITHUB_TOKEN).
  */
 
-const ARTICLES_REPO = process.env.ARTICLES_REPO || 'speakwideorg/speakwideweb';
-const ARTICLES_BRANCH = process.env.ARTICLES_BRANCH || 'main';
-const CACHE_TTL_MS = 10 * 60 * 1000;
+const articlesRepo = process.env.ARTICLES_REPO || 'speakwideorg/speakwideweb';
+const articlesBranch = process.env.ARTICLES_BRANCH || 'main';
+const cacheTtlMs = 10 * 60 * 1000;
 
 export interface IArticleFile {
   name: string;
@@ -55,7 +55,7 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 
   const request = load()
     .then(value => {
-      cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+      cache.set(key, { value, expiresAt: Date.now() + cacheTtlMs });
       return value;
     })
     .catch(error => {
@@ -74,14 +74,12 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 export function listArticleFiles(): Promise<IArticleFile[]> {
   return cached('article-list', async () => {
     const res = await fetch(
-      `https://api.github.com/repos/${ARTICLES_REPO}/contents/articles?ref=${ARTICLES_BRANCH}`,
+      `https://api.github.com/repos/${articlesRepo}/contents/articles?ref=${articlesBranch}`,
       { headers: githubHeaders() }
     );
     if (!res.ok) throw new Error(`GitHub article list failed: ${res.status}`);
     const files: Array<{ name: string; download_url: string | null }> = await res.json();
-    return files.filter(
-      (f): f is IArticleFile => /\.mdx?$/i.test(f.name) && !!f.download_url
-    );
+    return files.filter((f): f is IArticleFile => /\.mdx?$/i.test(f.name) && !!f.download_url);
   });
 }
 
