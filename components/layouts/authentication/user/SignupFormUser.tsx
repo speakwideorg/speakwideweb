@@ -25,6 +25,7 @@ import * as yup from 'yup';
 import ButtonCommon from '../../common/ButtonCommon';
 import { useRegistrationCaptcha } from '@/hooks/auth/useRegistrationCaptcha';
 import RegistrationCaptchaModal from '@/components/Captcha/RegistrationCaptchaModal';
+import { trackEvent } from '@/lib/analytics';
 
 // Update schema to remove agreeToTerms since it's now in modal
 const signupSchemaUserModified = yup.object({
@@ -109,6 +110,7 @@ function SignupFormUser() {
   const captcha = useRegistrationCaptcha<FormData, Awaited<ReturnType<typeof signUpMutation>>>({
     action: 'user_signup',
     onSuccess: (response, submitted) => {
+      trackEvent('sign_up', { method: 'email', account_type: 'organization' });
       const formData = {
         email: String(submitted.get('email')),
         phoneNumber: String(submitted.get('phone')),

@@ -24,6 +24,7 @@ import toast from 'react-hot-toast';
 import ButtonCommon from '../../common/ButtonCommon';
 import { useRegistrationCaptcha } from '@/hooks/auth/useRegistrationCaptcha';
 import RegistrationCaptchaModal from '@/components/Captcha/RegistrationCaptchaModal';
+import { trackEvent } from '@/lib/analytics';
 
 // Define form data type
 interface IFormData {
@@ -75,6 +76,7 @@ export default function SignupInterpreter() {
   >({
     action: 'interpreter_signup',
     onSuccess: data => {
+      trackEvent('sign_up', { method: 'email', account_type: 'interpreter' });
       sessionStorage.setItem(storageKeys.sessionStorage.onBoardData, JSON.stringify(data));
       setCookieClient(storageKeys.cookies.onBoardToken, data.data.token);
       setCookieClient(storageKeys.cookies.userRole, 'interpreter');

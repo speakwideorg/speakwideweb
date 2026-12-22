@@ -57,6 +57,9 @@ export default function Navbar() {
           <li>
             <Link href='#insights'>Insights</Link>
           </li>
+          <li>
+            <Link href='#contact'>Contact</Link>
+          </li>
         </ul>
 
         <div className='sw-nav-actions'>

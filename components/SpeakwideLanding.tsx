@@ -14,6 +14,7 @@ import Pricing from './Pricing';
 import AppDownload from './AppDownload';
 import Subscribe from './Subscribe';
 import Insights from './Insights';
+import ContactForm from './ContactForm';
 import FAQ from './FAQ';
 import Footer from './Footer';
 import type { IArticleSummary } from '@/lib/githubArticles';
@@ -72,6 +73,7 @@ export default function SpeakwideLanding({ articles }: ISpeakwideLandingProps) {
       <Subscribe />
       <Insights articles={articles} />
       <FAQ />
+      <ContactForm />
       <Footer />
     </>
   );
