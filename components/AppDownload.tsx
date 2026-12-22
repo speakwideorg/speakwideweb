@@ -20,7 +20,7 @@ export default function AppDownload() {
             <div className='sw-app-badges'>
               {/* Apple App Store */}
               <Link
-                href='https://apps.apple.com/app/speakwide'
+                href='https://apps.apple.com/us/app/speakwide-client/id6756369423'
                 className='sw-store-badge'
                 target='_blank'
                 rel='noopener'
@@ -39,7 +39,7 @@ export default function AppDownload() {
 
               {/* Google Play */}
               <Link
-                href='https://play.google.com/store/apps/details?id=com.speakwide'
+                href='https://play.google.com/store/apps/details?id=com.speakwideuser'
                 className='sw-store-badge'
                 target='_blank'
                 rel='noopener'

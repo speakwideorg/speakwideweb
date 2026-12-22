@@ -502,6 +502,13 @@ const tests = {
     const t = await open(browser, { mobile });
     await t.goto('/');
     await t.page.waitForSelector('.sw-store-badge');
+    assert.deepEqual(
+      await t.page.$$eval('.sw-store-badge:not(.web-badge)', links => links.map(a => a.href)),
+      [
+        'https://apps.apple.com/us/app/speakwide-client/id6756369423',
+        'https://play.google.com/store/apps/details?id=com.speakwideuser',
+      ]
+    );
     await new Promise(r => setTimeout(r, 1500));
     await t.page.evaluate(() => {
       const stop = e => e.preventDefault();
