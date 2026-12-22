@@ -1,5 +1,5 @@
 import { sitemapStaticPages, siteUrl } from '@/config/constants';
-import { articleFileToSlug, listArticleFiles } from '@/lib/githubArticles';
+import { listArticleSummaries } from '@/lib/githubArticles';
 import { GetServerSideProps } from 'next';
 
 function buildUrl(loc: string, priority: string, changefreq: string, lastmod?: string) {
@@ -18,45 +18,40 @@ ${urls.join('\n')}
 </urlset>`;
 }
 
+/** Frontmatter date as YYYY-MM-DD, or undefined if it isn't a valid date. */
+function toLastmod(date: string): string | undefined {
+  return /^\d{4}-\d{2}-\d{2}/.test(date) && !Number.isNaN(Date.parse(date))
+    ? date.slice(0, 10)
+    : undefined;
+}
+
 function Sitemap() {
   return null;
 }
 
-async function fetchRemoteArticleUrls(today: string, addedSlugs: Set<string>): Promise<string[]> {
-  const remoteUrls: string[] = [];
-  try {
-    const files = await listArticleFiles();
-    for (const file of files) {
-      const slug = articleFileToSlug(file.name);
-      if (addedSlugs.has(slug)) continue;
-      addedSlugs.add(slug);
-      remoteUrls.push(buildUrl(`/insights/${slug}/`, '0.8', 'monthly', today));
-    }
-  } catch {
-    // GitHub API fallback
-  }
-  return remoteUrls;
-}
-
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
-  const today = new Date().toISOString().slice(0, 10);
-  const urls: string[] = [];
-  const addedSlugs = new Set<string>();
+  const articles = await listArticleSummaries();
+  const newest = articles.map(a => toLastmod(a.date)).find(Boolean);
 
-  // Static pages
-  for (const page of sitemapStaticPages) {
-    urls.push(buildUrl(page.url, page.priority, page.changefreq, today));
+  // Static pages: only the home and Insights pages change with new articles.
+  // Others get no lastmod rather than a date that isn't true.
+  const urls = sitemapStaticPages.map(page =>
+    buildUrl(
+      page.url,
+      page.priority,
+      page.changefreq,
+      page.url === '/' || page.url === '/insights/' ? newest : undefined
+    )
+  );
+
+  // Articles: lastmod is the article's own date
+  for (const article of articles) {
+    urls.push(buildUrl(`/insights/${article.slug}/`, '0.8', 'monthly', toLastmod(article.date)));
   }
-
-  // Remote insights from GitHub API mapped to /insights/[slug]/
-  const remoteUrls = await fetchRemoteArticleUrls(today, addedSlugs);
-  urls.push(...remoteUrls);
-
-  const sitemap = generateSitemap(urls);
 
   res.setHeader('Content-Type', 'application/xml');
-  res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate');
-  res.write(sitemap);
+  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate');
+  res.write(generateSitemap(urls));
   res.end();
 
   return { props: {} };

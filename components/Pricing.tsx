@@ -8,7 +8,7 @@ const plans = [
     amount: '$0',
     period: '/month + per-session fees',
     features: [
-      'Access to all certified interpreters',
+      'Access to all interpreters on the platform',
       'VRI, OPI & on-site booking',
       'Session compliance documentation',
       'Star ratings & interpreter reviews',
@@ -43,7 +43,7 @@ const plans = [
   {
     featured: false,
     name: 'Interpreter Pro',
-    desc: "For certified interpreters ready to grow their practice on Speakwide's platform.",
+    desc: "For professional interpreters ready to grow their practice on Speakwide's platform.",
     amount: 'Custom',
     period: '/month subscription',
     features: [

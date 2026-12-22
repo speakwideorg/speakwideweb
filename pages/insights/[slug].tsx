@@ -88,7 +88,12 @@ export default function ArticlePage({
   slug,
 }: IArticlePageProps) {
   const formattedDate = date
-    ? new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? new Date(date).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        timeZone: 'UTC',
+      })
     : '';
   const canonicalUrl = `${siteUrl}/insights/${slug}/`;
   const articleSchema = buildArticleSchema(title, excerpt, date, slug);

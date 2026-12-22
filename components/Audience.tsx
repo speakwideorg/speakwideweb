@@ -7,7 +7,7 @@ export default function Audience() {
     'Construction, logistics & manufacturing (OSHA)',
     'Real estate, HR departments & international business',
     'Transparent subscription plans — no hidden fees',
-    'Compliance documentation auto-generated every session',
+    'Session history in your dashboard',
   ];
 
   const interpPoints = [
@@ -34,7 +34,7 @@ export default function Audience() {
             <h3 className='sw-aud-title'>Find the Right Interpreter, Every Time</h3>
             <p className='sw-aud-sub'>
               Whether you&apos;re a law firm, clinic, construction company, or HR department —
-              Speakwide gives you on-demand access to certified professionals who understand your
+              Speakwide gives you on-demand access to vetted professionals who understand your
               industry&apos;s compliance requirements.
             </p>
             <ul className='sw-aud-points'>
@@ -53,7 +53,7 @@ export default function Audience() {
             <span className='sw-aud-tag int-tag'>For Interpreters</span>
             <h3 className='sw-aud-title'>Grow Your Practice on Your Schedule</h3>
             <p className='sw-aud-sub'>
-              Join Speakwide&apos;s growing network of certified interpreters. Earn more with
+              Join Speakwide&apos;s growing network of professional interpreters. Earn more with
               transparent payouts, build your professional profile, and get a consistent pipeline of
               vetted bookings.
             </p>

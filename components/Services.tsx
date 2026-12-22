@@ -4,7 +4,7 @@ const services = [
     tagCls: 'sw-tag-vri',
     tag: 'Video Remote (VRI)',
     title: 'Video Remote Interpreting',
-    desc: 'Face-to-face interpretation via secure video — ideal for telehealth appointments, virtual court hearings, and remote corporate meetings. HIPAA-compliant infrastructure included.',
+    desc: 'Face-to-face interpretation via secure video — ideal for telehealth appointments, virtual court hearings, and remote corporate meetings.',
   },
   {
     icon: '📞',
@@ -18,28 +18,28 @@ const services = [
     tagCls: 'sw-tag-site',
     tag: 'On-Site',
     title: 'On-Site Interpretation',
-    desc: 'In-person certified interpreters for situations requiring physical presence: medical procedures, legal depositions, immigration hearings, and high-stakes business negotiations.',
+    desc: 'In-person professional interpreters for situations requiring physical presence: medical procedures, legal depositions, immigration hearings, and high-stakes business negotiations.',
   },
   {
     icon: '⚖️',
     tagCls: 'sw-tag-legal',
     tag: 'Legal',
     title: 'Legal Interpretation',
-    desc: 'Certified court interpreters for immigration attorneys, public defenders, civil courts, and legal clinics. Spanish, Haitian Creole, Arabic, Mandarin, Russian, and more.',
+    desc: 'Legal interpreters for immigration attorneys, public defenders, civil courts, and legal clinics. Spanish, Haitian Creole, Arabic, Mandarin, Russian, and more.',
   },
   {
     icon: '🏥',
     tagCls: 'sw-tag-med',
     tag: 'Medical',
     title: 'Medical Interpretation',
-    desc: 'HIPAA-compliant interpreters for FQHCs, urgent care, private practices, and telehealth providers. Full Title VI compliance documentation generated automatically per session.',
+    desc: 'Medical interpreters for FQHCs, urgent care, private practices, and telehealth providers, by video, phone, or in person.',
   },
   {
     icon: '💼',
     tagCls: 'sw-tag-biz',
     tag: 'Business',
     title: 'Business & Workplace',
-    desc: 'OSHA-compliant multilingual safety training for construction and manufacturing. HR onboarding, corporate negotiations, and international business meetings in 200+ languages.',
+    desc: 'Interpreters for multilingual safety training in construction and manufacturing, HR onboarding, corporate negotiations, and international business meetings.',
   },
 ];
 

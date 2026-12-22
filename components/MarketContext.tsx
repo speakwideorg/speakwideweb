@@ -1,29 +1,27 @@
 export default function MarketContext() {
   const stats = [
-    { num: '$72.7B', label: 'Global language services (2024)', accent: true },
-    { num: '$12.9B', label: 'Global interpretation segment', accent: false },
-    { num: '$3.5B', label: 'U.S. interpretation market', accent: false },
-    { num: '10.8%', label: 'CAGR to 2033', accent: true },
+    { num: '25M+', label: 'U.S. residents who speak English less than "very well"', accent: true },
+    { num: '3', label: 'Ways to connect: video, phone, or on-site', accent: false },
   ];
 
   const points = [
     {
       icon: '⚖️',
       cls: 'sw-mp-blue',
-      title: 'Compliance Is Non-Negotiable',
-      desc: 'Title VI, HIPAA, and OSHA require certified language access in healthcare, legal, and workplace settings — with real penalties for non-compliance.',
+      title: 'Language Access Is Required',
+      desc: 'Federal civil rights laws require many healthcare providers, courts, and federally funded programs to provide qualified interpreters, and workplace safety training must be understood by the workers who receive it.',
     },
     {
       icon: '🏢',
       cls: 'sw-mp-navy',
       title: 'SMBs Are Chronically Underserved',
-      desc: 'Large agencies focus on enterprise clients. Law firms, clinics, and contractors have recurring needs but lack affordable, certified access — until now.',
+      desc: 'Large agencies focus on enterprise clients. Law firms, clinics, and contractors have recurring needs but lack affordable, reliable access — until now.',
     },
     {
       icon: '📱',
       cls: 'sw-mp-lav',
       title: 'Remote-First Demand Is Accelerating',
-      desc: "Telehealth and virtual courts drove a permanent shift to VRI and OPI — both core to Speakwide's platform and growing at 10.8% CAGR through 2033.",
+      desc: "Telehealth and virtual courts drove a lasting shift to VRI and OPI — both core to Speakwide's platform.",
     },
   ];
 
@@ -34,12 +32,12 @@ export default function MarketContext() {
           <div>
             <div className='sw-section-label'>The Opportunity</div>
             <h2 className='sw-section-title'>
-              A $9.3 Billion Market <span>Underserved</span> by Legacy Providers
+              Language Access, <span>Underserved</span> by Legacy Providers
             </h2>
             <p className='sw-section-sub' style={{ marginBottom: 28 }}>
               Over 68 million people in the U.S. speak a language other than English at home.
-              Federal laws mandate certified language access — yet small and midsize businesses are
-              left without affordable, reliable options. Speakwide fills that gap.
+              Federal law requires language access in many settings — yet small and midsize
+              businesses are left without affordable, reliable options. Speakwide fills that gap.
             </p>
             <div className='sw-market-points'>
               {points.map(p => (

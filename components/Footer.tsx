@@ -16,7 +16,7 @@ export default function Footer() {
               />
             </div>
             <p className='sw-footer-tagline'>
-              Transforming language services through technology. Certified interpreters on demand
+              Transforming language services through technology. Professional interpreters on demand
               for legal, medical, and business needs.
             </p>
             <p className='sw-footer-contact'>
@@ -128,7 +128,8 @@ export default function Footer() {
 
         <div className='sw-footer-bottom'>
           <div className='sw-footer-copy'>
-            © 2025 Speakwide. All rights reserved. · Speakwide.com · 305-330-8071
+            © {new Date().getFullYear()} Speakwide. All rights reserved. · Speakwide.com ·
+            305-330-8071
           </div>
           <div className='sw-footer-legal'>
             <Link href='/privacy/'>Privacy Policy</Link>

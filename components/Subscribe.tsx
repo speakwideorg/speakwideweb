@@ -15,7 +15,7 @@ export default function Subscribe() {
         </h2>
         <p>
           Subscribe for early access and platform updates — or create your profile right now and get
-          instant access to certified professional interpreters.
+          instant access to professional interpreters.
         </p>
         <div className='sw-subscribe-form'>
           <input
