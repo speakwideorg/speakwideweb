@@ -5,6 +5,9 @@ import { destroyCookie, setCookie } from 'nookies';
 import { messaging } from './firebase';
 import { getCookie } from './functions/storage.lib';
 
+// The token this page load has already sent to the server (sent once per page load).
+let syncedToken: string | null = null;
+
 // Request notification permission and get FCM token
 export const requestNotificationPermission = async (forceRefresh: boolean = false) => {
   try {
@@ -25,18 +28,10 @@ export const requestNotificationPermission = async (forceRefresh: boolean = fals
 
     if (forceRefresh) {
       clearFCMToken();
-    } else {
-      // Get cached token from cookie
-      const cachedToken = getCookie(storageKeys.cookies.fcmToken);
-      if (
-        cachedToken &&
-        cachedToken !== 'undefined' &&
-        cachedToken !== 'null' &&
-        cachedToken.trim() !== ''
-      ) {
-        return cachedToken;
-      }
     }
+    // No early return with the cookie's token: ask Firebase for the current one on every page
+    // load (it answers from its own cache), so a rotated token replaces the old one and the
+    // server hears from this browser each time it opens (Item 10).
 
     const swParams = new URLSearchParams({
       apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
@@ -68,7 +63,9 @@ export const requestNotificationPermission = async (forceRefresh: boolean = fals
     }
 
     if (token) {
-      sendTokenToBackend(token);
+      if (token !== syncedToken) {
+        sendTokenToBackend(token);
+      }
 
       const maxAge = 30 * 24 * 60 * 60; // 30 days
       setCookie(null, storageKeys.cookies.fcmToken, token, {
@@ -89,10 +86,12 @@ export const sendTokenToBackend = async (token: string) => {
   const userToken = getCookie(storageKeys.cookies.jwtToken);
   try {
     if (userToken) {
-      // Use your existing API function
       const data = await subscribeFCMApi({
         token: token,
+        deviceType: 'Web',
+        notificationsEnabled: true,
       });
+      syncedToken = token;
       return { success: true, data };
     }
   } catch (error: any) {
@@ -176,6 +175,7 @@ export const revokeNotificationPermission = async () => {
 
 // Optional: Call this when user logs out to clear the token
 export const clearFCMToken = () => {
+  syncedToken = null;
   destroyCookie(null, storageKeys.cookies.fcmToken, { path: '/' });
 };
 

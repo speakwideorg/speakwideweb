@@ -2,8 +2,15 @@ import { IFavouriteLostRes } from '@/typescript/interface/dispute.interface';
 import axiosInstance from '../axiosInstance';
 import { endpoints } from '../endpoints';
 
-export const subscribeFCMApi = async (body: { token: string }) => {
-  const res = await axiosInstance.post(endpoints.other.fcmSubscribe, body);
+export const subscribeFCMApi = async (body: {
+  token: string;
+  deviceType?: 'Web';
+  notificationsEnabled?: boolean;
+}) => {
+  // Background sync on page load: a stale sign-in must not bounce the page to /logout or toast.
+  const res = await axiosInstance.post(endpoints.other.fcmSubscribe, body, {
+    headers: { 'x-skip-401-redirect': 'true', 'x-suppress-toast': 'true' },
+  });
   return res.data;
 };
 
