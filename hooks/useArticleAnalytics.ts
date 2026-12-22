@@ -4,6 +4,10 @@ import { RefObject, useEffect } from 'react';
 const scrollMarks = [25, 50, 75, 100];
 const engagedSeconds = 30;
 const engagedScroll = 50;
+const remountWindow = 10_000;
+
+// Outside the component, so it survives React rebuilding the page during load
+let lastView = { slug: '', at: 0 };
 
 /**
  * Article view, scroll depth, and "engaged" (30 seconds with the tab visible and at
@@ -20,8 +24,10 @@ export function useArticleAnalytics(
     let visibleSeconds = 0;
     let engaged = false;
 
-    // Deferred so React's development double-mount does not send it twice
     const viewTimer = setTimeout(() => {
+      const isRemount = lastView.slug === slug && Date.now() - lastView.at < remountWindow;
+      if (isRemount) return;
+      lastView = { slug, at: Date.now() };
       rememberArticle(slug);
       trackEvent('article_viewed', params);
     }, 0);
