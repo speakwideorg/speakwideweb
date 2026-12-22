@@ -4,16 +4,16 @@ const faqs = [
     a: 'Immigration law firms, FQHCs, urgent care clinics, private practices, construction and logistics companies, HR departments, real estate professionals, and any organization serving Limited English Proficient (LEP) populations.',
   },
   {
-    q: 'Are all interpreters on Speakwide certified?',
-    a: 'Yes. Every interpreter passes credential verification, language proficiency assessment, and a comprehensive onboarding interview. Only certified professionals meeting medical and legal standards are approved for the platform.',
+    q: 'How are interpreters vetted?',
+    a: 'Every interpreter is reviewed before being approved on the platform. Profiles list each interpreter’s languages, specialties, and credentials, and clients rate every session, so you can choose with confidence.',
   },
   {
     q: 'What languages does Speakwide support?',
-    a: '200+ languages including high-demand (Spanish, Mandarin, Arabic, Vietnamese, Russian, Haitian Creole) and underserved languages (Burmese, Somali, Pashto) — critical for rural areas and refugee-heavy regions.',
+    a: 'Spanish, Haitian Creole, and a growing list of other languages. Availability depends on the language and timing, so call us at 305-330-8071 about a specific need.',
   },
   {
-    q: 'How does Speakwide handle HIPAA and Title VI compliance?',
-    a: 'Every session auto-generates a compliance log including interpreter certification, session duration, language pair, and confirmation. Our infrastructure meets HIPAA requirements and provides full Title VI audit documentation on demand.',
+    q: 'Does Speakwide help with language access compliance?',
+    a: 'Speakwide makes it easier to provide qualified interpreters when you need them, and your dashboard keeps a record of each session. Your organization remains responsible for its own legal obligations, so review your language access plan with counsel.',
   },
   {
     q: 'What delivery modes are available?',
@@ -25,7 +25,7 @@ const faqs = [
   },
   {
     q: 'Can I book an interpreter on short notice?',
-    a: 'Yes — on-demand bookings are available with an average match time under 60 seconds. Scheduled sessions can be booked days or weeks in advance with calendar management and automated reminders built in.',
+    a: 'Yes — on-demand bookings are available. Scheduled sessions can be booked days or weeks in advance with calendar management and automated reminders built in.',
   },
   {
     q: 'Where does Speakwide currently operate?',

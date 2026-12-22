@@ -20,7 +20,7 @@ const steps = [
     iconCls: 'sw-si-lav',
     icon: '⚡',
     title: 'Get Matched Instantly',
-    desc: 'Our platform surfaces certified interpreters matching your needs within seconds. Review profiles, star ratings, certifications, and specializations.',
+    desc: 'Our platform surfaces interpreters matching your needs. Review profiles, star ratings, certifications, and specializations.',
     showConnector: true,
   },
   {
@@ -40,11 +40,11 @@ export default function HowItWorks() {
         <div className='sw-section-head center'>
           <div className='sw-section-label'>How It Works</div>
           <h2 className='sw-section-title'>
-            Book a Certified Interpreter <span>in Minutes</span>
+            Book a Professional Interpreter <span>in Minutes</span>
           </h2>
           <p className='sw-section-sub'>
-            Our platform automatically matches your request to the right certified interpreter — no
-            phone calls, no agency middlemen, no waiting.
+            Our platform automatically matches your request to the right interpreter — no phone
+            calls, no agency middlemen, no waiting.
           </p>
         </div>
         <div className='sw-steps-grid'>

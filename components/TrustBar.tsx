@@ -1,9 +1,9 @@
 export default function TrustBar() {
   const items = [
-    '✅ HIPAA Compliant',
-    '⚖️ Title VI Certified',
-    '🦺 OSHA Ready',
-    '🔒 GDPR & CCPA Protected',
+    '🎥 Video Remote (VRI)',
+    '📞 Over-the-Phone (OPI)',
+    '📍 On-Site',
+    '⚖️ Legal · Medical · Business',
     '🌎 Serving FL · CA · TX · NY',
     '📞 305-330-8071',
   ];

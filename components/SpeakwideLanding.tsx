@@ -14,11 +14,15 @@ import Pricing from './Pricing';
 import AppDownload from './AppDownload';
 import Subscribe from './Subscribe';
 import Insights from './Insights';
-import Testimonials from './Testimonials';
 import FAQ from './FAQ';
 import Footer from './Footer';
+import type { IArticleSummary } from '@/lib/githubArticles';
 
-export default function SpeakwideLanding() {
+interface ISpeakwideLandingProps {
+  articles: IArticleSummary[];
+}
+
+export default function SpeakwideLanding({ articles }: ISpeakwideLandingProps) {
   // Scroll entrance animations
   useEffect(() => {
     const animTargets =
@@ -66,8 +70,7 @@ export default function SpeakwideLanding() {
       <Pricing />
       <AppDownload />
       <Subscribe />
-      <Insights />
-      <Testimonials />
+      <Insights articles={articles} />
       <FAQ />
       <Footer />
     </>

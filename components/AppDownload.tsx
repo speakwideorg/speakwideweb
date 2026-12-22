@@ -12,7 +12,7 @@ export default function AppDownload() {
               Speakwide in Your <span>Pocket</span>
             </h2>
             <p className='sw-section-sub'>
-              Access certified interpreters from anywhere — your desktop, phone, or tablet.
+              Access professional interpreters from anywhere — your desktop, phone, or tablet.
               Speakwide is available on iOS, Android, and web so you&apos;re never without language
               support when it matters most.
             </p>

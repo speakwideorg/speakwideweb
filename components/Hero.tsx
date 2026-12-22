@@ -17,9 +17,9 @@ export default function Hero() {
             <span className='blu'>Technology</span>
           </h1>
           <p className='sw-hero-sub'>
-            Speakwide connects businesses with certified, vetted professional interpreters —
-            instantly. Legal, medical, and corporate interpretation via video, phone, or on-site.
-            HIPAA compliant. Transparently priced. Always on demand.
+            Speakwide connects businesses with vetted professional interpreters — instantly. Legal,
+            medical, and corporate interpretation via video, phone, or on-site. Transparently
+            priced. On demand or scheduled.
           </p>
           <div className='sw-hero-cta'>
             <Link href='/auth/sign-up/' className='sw-btn-hero'>
@@ -31,20 +31,20 @@ export default function Hero() {
           </div>
           <div className='sw-hero-stats'>
             <div>
-              <div className='sw-stat-num'>200+</div>
-              <div className='sw-stat-label'>Languages supported</div>
+              <div className='sw-stat-num'>VRI</div>
+              <div className='sw-stat-label'>Video remote</div>
             </div>
             <div>
-              <div className='sw-stat-num'>100%</div>
-              <div className='sw-stat-label'>Certified interpreters</div>
+              <div className='sw-stat-num'>OPI</div>
+              <div className='sw-stat-label'>Over the phone</div>
             </div>
             <div>
-              <div className='sw-stat-num'>$9.3B</div>
-              <div className='sw-stat-label'>U.S. TAM we serve</div>
+              <div className='sw-stat-num'>On-site</div>
+              <div className='sw-stat-label'>In person</div>
             </div>
             <div>
-              <div className='sw-stat-num'>&lt;60s</div>
-              <div className='sw-stat-label'>Avg. match time</div>
+              <div className='sw-stat-num'>$0</div>
+              <div className='sw-stat-label'>To create a profile</div>
             </div>
           </div>
         </div>
@@ -52,13 +52,13 @@ export default function Hero() {
         <div className='sw-hero-visual'>
           <div className='sw-float-badge top'>
             <span style={{ fontSize: 16 }}>✅</span>
-            HIPAA &amp; Title VI Compliant
+            Legal · Medical · Business
           </div>
           <div className='sw-hero-card'>
             <div className='sw-hc-top'>
               <div>
                 <div className='sw-hc-title-row'>Available Interpreters</div>
-                <div className='sw-hc-sub'>Matched to your request</div>
+                <div className='sw-hc-sub'>Example profiles (illustration)</div>
               </div>
               <div className='sw-hc-live'>
                 <div className='sw-hc-live-dot' />
@@ -112,7 +112,7 @@ export default function Hero() {
           </div>
           <div className='sw-float-badge bot'>
             <span style={{ fontSize: 16 }}>⚡</span>
-            Avg. match time under 60 seconds
+            Book on demand or schedule ahead
           </div>
         </div>
       </div>

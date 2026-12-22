@@ -72,19 +72,17 @@ const pillBtn: SxProps<Theme> = {
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 const trustItems = [
-  '✅ HIPAA Compliant',
-  '⚖️ Title VI Certified',
-  '🦺 OSHA Ready',
-  '🔒 GDPR & CCPA Protected',
+  '🎥 Video Remote (VRI)',
+  '📞 Over-the-Phone (OPI)',
+  '📍 On-Site',
+  '⚖️ Legal · Medical · Business',
   '🌎 Serving FL · CA · TX · NY',
   '📞 305-330-8071',
 ];
 
 const marketStats = [
-  { num: '$72.7B', label: 'Global language services (2024)', accent: true },
-  { num: '$12.9B', label: 'Global interpretation segment', accent: false },
-  { num: '$3.5B', label: 'U.S. interpretation market', accent: false },
-  { num: '10.8%', label: 'CAGR to 2033', accent: true },
+  { num: '25M+', label: 'U.S. residents who speak English less than "very well"', accent: true },
+  { num: '3', label: 'Ways to connect: video, phone, or on-site', accent: false },
   {
     num: '68M+',
     label: 'U.S. residents speaking a non-English language at home (U.S. Census)',
@@ -97,20 +95,20 @@ const marketPoints = [
   {
     icon: '⚖️',
     bg: bluePale,
-    title: 'Compliance Is Non-Negotiable',
-    desc: 'Title VI, HIPAA, and OSHA require certified language access in healthcare, legal, and workplace settings — with real penalties for non-compliance.',
+    title: 'Language Access Is Required',
+    desc: 'Federal civil rights laws require many healthcare providers, courts, and federally funded programs to provide qualified interpreters, and workplace safety training must be understood by the workers who receive it.',
   },
   {
     icon: '🏢',
     bg: 'rgba(20,18,78,0.08)',
     title: 'SMBs Are Chronically Underserved',
-    desc: 'Large agencies focus on enterprise clients. Law firms, clinics, and contractors have recurring needs but lack affordable, certified access — until now.',
+    desc: 'Large agencies focus on enterprise clients. Law firms, clinics, and contractors have recurring needs but lack affordable, reliable access — until now.',
   },
   {
     icon: '📱',
     bg: lavenderPale,
     title: 'Remote-First Demand Is Accelerating',
-    desc: "Telehealth and virtual courts drove a permanent shift to VRI and OPI — both core to Speakwide's platform and growing at 10.8% CAGR through 2033.",
+    desc: "Telehealth and virtual courts drove a lasting shift to VRI and OPI — both core to Speakwide's platform.",
   },
 ];
 
@@ -134,7 +132,7 @@ const steps = [
     icon: '⚡',
     bg: lavenderPale,
     title: 'Get Matched Instantly',
-    desc: 'Our platform surfaces certified interpreters matching your needs within seconds. Review profiles, star ratings, certifications, and specializations.',
+    desc: 'Our platform surfaces interpreters matching your needs. Review profiles, star ratings, certifications, and specializations.',
   },
   {
     num: '04',
@@ -152,7 +150,7 @@ const services = [
     tagColor: '#fbbf24',
     tagBg: 'rgba(251,191,36,0.15)',
     title: 'Video Remote Interpreting',
-    desc: 'Face-to-face interpretation via secure video — ideal for telehealth appointments, virtual court hearings, and remote corporate meetings. HIPAA-compliant infrastructure included.',
+    desc: 'Face-to-face interpretation via secure video — ideal for telehealth appointments, virtual court hearings, and remote corporate meetings.',
   },
   {
     icon: '📞',
@@ -168,7 +166,7 @@ const services = [
     tagColor: '#2dd4bf',
     tagBg: 'rgba(20,184,166,0.15)',
     title: 'On-Site Interpretation',
-    desc: 'In-person certified interpreters for situations requiring physical presence: medical procedures, legal depositions, immigration hearings, and high-stakes business negotiations.',
+    desc: 'In-person professional interpreters for situations requiring physical presence: medical procedures, legal depositions, immigration hearings, and high-stakes business negotiations.',
   },
   {
     icon: '⚖️',
@@ -176,7 +174,7 @@ const services = [
     tagColor: lavender,
     tagBg: 'rgba(195,163,255,0.2)',
     title: 'Legal Interpretation',
-    desc: 'Certified court interpreters for immigration attorneys, public defenders, civil courts, and legal clinics. Spanish, Haitian Creole, Arabic, Mandarin, Russian, and more.',
+    desc: 'Legal interpreters for immigration attorneys, public defenders, civil courts, and legal clinics. Spanish, Haitian Creole, Arabic, Mandarin, Russian, and more.',
   },
   {
     icon: '🏥',
@@ -184,7 +182,7 @@ const services = [
     tagColor: blueLight,
     tagBg: 'rgba(0,123,255,0.2)',
     title: 'Medical Interpretation',
-    desc: 'HIPAA-compliant interpreters for FQHCs, urgent care, private practices, and telehealth providers. Full Title VI compliance documentation generated automatically per session.',
+    desc: 'Medical interpreters for FQHCs, urgent care, private practices, and telehealth providers, by video, phone, or in person.',
   },
   {
     icon: '💼',
@@ -192,7 +190,7 @@ const services = [
     tagColor: '#4ade80',
     tagBg: 'rgba(74,222,128,0.15)',
     title: 'Business & Workplace',
-    desc: 'OSHA-compliant multilingual safety training for construction and manufacturing. HR onboarding, corporate negotiations, and international business meetings in 200+ languages.',
+    desc: 'Interpreters for multilingual safety training in construction and manufacturing, HR onboarding, corporate negotiations, and international business meetings.',
   },
 ];
 
@@ -201,13 +199,13 @@ const features = [
     icon: '🔄',
     bg: lavenderPale,
     title: 'Dual-Sided Marketplace',
-    desc: 'Like Uber for language services — clients and certified interpreters each have their own tools, profiles, and workflows. Automatic matching, zero agency middlemen.',
+    desc: 'Like Uber for language services — clients and interpreters each have their own tools, profiles, and workflows. Automatic matching, zero agency middlemen.',
   },
   {
     icon: '✅',
     bg: bluePale,
-    title: '100% Certified & Vetted',
-    desc: 'Every interpreter on Speakwide passes credential verification, language proficiency assessments, and a comprehensive onboarding interview. Medical and legal certification standards enforced.',
+    title: 'Vetted Professionals',
+    desc: 'Every interpreter is reviewed before being approved on the platform. Profiles show languages, specialties, credentials, and ratings so you can choose with confidence.',
   },
   {
     icon: '💰',
@@ -218,8 +216,8 @@ const features = [
   {
     icon: '📋',
     bg: 'rgba(74,222,128,0.10)',
-    title: 'Auto Compliance Logs',
-    desc: 'Post-session compliance documentation — interpreter certifications, session duration, language pair — generated automatically and stored for HIPAA and Title VI audit readiness.',
+    title: 'Session Records',
+    desc: "Each session's date, duration, language, and interpreter are recorded in your dashboard, which helps you document the language assistance you provide.",
   },
   {
     icon: '⭐',
@@ -231,7 +229,7 @@ const features = [
     icon: '📅',
     bg: 'rgba(251,113,133,0.12)',
     title: 'On-Demand & Scheduled',
-    desc: 'Need an interpreter in the next 60 seconds or for a deposition next Thursday? Speakwide handles both with real-time booking and calendar management tools.',
+    desc: 'Need an interpreter right now or for a deposition next Thursday? Speakwide handles both with real-time booking and calendar management tools.',
   },
 ];
 
@@ -241,7 +239,7 @@ const bizPoints = [
   'Construction, logistics & manufacturing (OSHA)',
   'Real estate, HR departments & international business',
   'Transparent subscription plans — no hidden fees',
-  'Compliance documentation auto-generated every session',
+  'Session history in your dashboard',
 ];
 
 const interpPoints = [
@@ -256,38 +254,38 @@ const interpPoints = [
 const complianceCards = [
   {
     icon: '🏥',
-    title: 'HIPAA Compliance',
-    desc: "Healthcare organizations must provide qualified interpreters under Title VI and HIPAA. Speakwide's infrastructure is built to meet both, with session logs available for audit at any time.",
+    title: 'Healthcare (ACA Section 1557)',
+    desc: 'Covered health programs must offer free, qualified interpreters to patients with limited English proficiency. Book medical interpreters by video, phone, or in person.',
     badge: 'Healthcare',
   },
   {
     icon: '⚖️',
     title: 'Title VI — Civil Rights Act',
-    desc: 'Federal law requires language access for LEP individuals in any federally funded program. Speakwide ensures your organization stays compliant with certified, documented interpretation on every session.',
-    badge: 'Legal · Healthcare',
+    desc: 'Organizations that receive federal funding must take reasonable steps to give people with limited English proficiency meaningful access. Speakwide helps you provide interpreters when you need them.',
+    badge: 'Federally Funded Programs',
   },
   {
     icon: '🦺',
     title: 'OSHA Safety Communication',
-    desc: 'OSHA mandates safety training in the language employees understand. Speakwide provides multilingual safety interpreters for construction, manufacturing, and logistics operations.',
+    desc: 'OSHA expects safety training to be presented in a language and vocabulary workers understand. Book interpreters for safety briefings, training, and onboarding in construction, manufacturing, and logistics.',
     badge: 'Workplace',
   },
   {
     icon: '🔒',
-    title: 'GDPR & CCPA Protection',
-    desc: 'All user data is protected under GDPR and CCPA frameworks with advanced security measures, encrypted communication channels, and clear data retention policies.',
+    title: 'Privacy',
+    desc: "Sessions take place on Speakwide's platform, not on personal phones or consumer apps. Our Privacy Policy explains how we collect, use, and protect your information.",
     badge: 'All Industries',
   },
   {
     icon: '📜',
-    title: 'Interpreter Certification Standards',
-    desc: 'All interpreters are vetted for credentials, language proficiency, and professional conduct before listing on the platform. Certification documents are stored and accessible on demand.',
+    title: 'Vetted Interpreters',
+    desc: "Interpreters are reviewed before they're approved, and their profiles list languages, specialties, and credentials so you can choose the right fit.",
     badge: 'Platform-Wide',
   },
   {
     icon: '📋',
-    title: 'Audit-Ready Documentation',
-    desc: 'Every session generates a compliance log including interpreter certification, session duration, language pair, and client confirmation — ready for regulatory review at any time.',
+    title: 'Session Records',
+    desc: "Each session's date, duration, language, and interpreter are recorded in your dashboard, which helps you document the language assistance you provide.",
     badge: 'All Industries',
   },
 ];
@@ -300,7 +298,7 @@ const pricingPlans = [
     amount: '$0',
     period: '/month + per-session fees',
     features: [
-      'Access to all certified interpreters',
+      'Access to all interpreters on the platform',
       'VRI, OPI & on-site booking',
       'Session compliance documentation',
       'Star ratings & interpreter reviews',
@@ -330,7 +328,7 @@ const pricingPlans = [
   {
     featured: false,
     name: 'Interpreter Pro',
-    desc: "For certified interpreters ready to grow their practice on Speakwide's platform.",
+    desc: "For professional interpreters ready to grow their practice on Speakwide's platform.",
     amount: 'Custom',
     period: '/month subscription',
     features: [
@@ -345,49 +343,22 @@ const pricingPlans = [
   },
 ];
 
-const testimonials = [
-  {
-    initials: 'RC',
-    name: 'Roberto Castillo',
-    role: 'Immigration Attorney, Miami FL',
-    bg: 'linear-gradient(135deg,#7C3AED,#C3A3FF)',
-    quote:
-      'We needed a certified Spanish interpreter for an immigration hearing with 24 hours notice. Speakwide matched us in under a minute — and the compliance documentation was ready automatically. Absolutely game-changing for our firm.',
-  },
-  {
-    initials: 'DN',
-    name: 'Dr. Diane Nguyen',
-    role: 'Medical Director, Broward County FQHC',
-    bg: 'linear-gradient(135deg,#0369A1,#60aaff)',
-    quote:
-      'As an FQHC, we see LEP patients every single day. Speakwide gave us HIPAA-compliant video interpreting that our staff can actually use. We went from scrambling to having certified interpreters available in minutes.',
-  },
-  {
-    initials: 'YM',
-    name: 'Yara Mansouri',
-    role: 'Certified Arabic Interpreter, Orlando FL',
-    bg: 'linear-gradient(135deg,#059669,#34d399)',
-    quote:
-      "I've been freelancing for 8 years. Speakwide gives me a consistent pipeline of quality bookings, transparent weekly payouts, and a professional profile clients trust. I wish this platform existed years ago.",
-  },
-];
-
 const faqs = [
   {
     q: 'What types of businesses use Speakwide?',
     a: 'Immigration law firms, FQHCs, urgent care clinics, private practices, construction and logistics companies, HR departments, real estate professionals, and any organization serving Limited English Proficient (LEP) populations.',
   },
   {
-    q: 'Are all interpreters on Speakwide certified?',
-    a: 'Yes. Every interpreter passes credential verification, language proficiency assessment, and a comprehensive onboarding interview. Only certified professionals meeting medical and legal standards are approved for the platform.',
+    q: 'How are interpreters vetted?',
+    a: 'Every interpreter is reviewed before being approved on the platform. Profiles list each interpreter’s languages, specialties, and credentials, and clients rate every session, so you can choose with confidence.',
   },
   {
     q: 'What languages does Speakwide support?',
-    a: '200+ languages including high-demand (Spanish, Mandarin, Arabic, Vietnamese, Russian, Haitian Creole) and underserved languages (Burmese, Somali, Pashto) — critical for rural areas and refugee-heavy regions.',
+    a: 'Spanish, Haitian Creole, and a growing list of other languages. Availability depends on the language and timing, so call us at 305-330-8071 about a specific need.',
   },
   {
-    q: 'How does Speakwide handle HIPAA and Title VI compliance?',
-    a: 'Every session auto-generates a compliance log including interpreter certification, session duration, language pair, and confirmation. Our infrastructure meets HIPAA requirements and provides full Title VI audit documentation on demand.',
+    q: 'Does Speakwide help with language access compliance?',
+    a: 'Speakwide makes it easier to provide qualified interpreters when you need them, and your dashboard keeps a record of each session. Your organization remains responsible for its own legal obligations, so review your language access plan with counsel.',
   },
   {
     q: 'What delivery modes are available?',
@@ -399,7 +370,7 @@ const faqs = [
   },
   {
     q: 'Can I book an interpreter on short notice?',
-    a: 'Yes — on-demand bookings are available with an average match time under 60 seconds. Scheduled sessions can be booked days or weeks in advance with calendar management and automated reminders built in.',
+    a: 'Yes — on-demand bookings are available. Scheduled sessions can be booked days or weeks in advance with calendar management and automated reminders built in.',
   },
   {
     q: 'Where does Speakwide currently operate?',
@@ -446,7 +417,13 @@ function LandingPage() {
   ];
 
   return (
-    <Wrapper hideHeader>
+    <Wrapper
+      hideHeader
+      title='About Speakwide | On-Demand Interpreter Platform'
+      description='Speakwide connects businesses with professional interpreters for legal, medical, and business settings by video, phone, or on-site.'
+      canonical='https://speakwide.com/about/'
+      url='https://speakwide.com/about/'
+    >
       <Box
         component='nav'
         sx={{
@@ -775,9 +752,9 @@ function LandingPage() {
                   maxWidth: 490,
                 }}
               >
-                Speakwide connects businesses with certified, vetted professional interpreters —
-                instantly. Legal, medical, and corporate interpretation via video, phone, or
-                on-site. HIPAA compliant. Transparently priced. Always on demand.
+                Speakwide connects businesses with vetted professional interpreters — instantly.
+                Legal, medical, and corporate interpretation via video, phone, or on-site.
+                Transparently priced. On demand or scheduled.
               </Typography>
 
               <Stack
@@ -830,10 +807,10 @@ function LandingPage() {
                 sx={{ pt: 4, borderTop: '1px solid rgba(255,255,255,0.12)' }}
               >
                 {[
-                  { num: '200+', label: 'Languages Supported' },
-                  { num: '100%', label: 'Certified Interpreters' },
-                  { num: '$9.3B', label: 'U.S. TAM we serve' },
-                  { num: '<60s', label: 'Avg. Match Time' },
+                  { num: 'VRI', label: 'Video Remote' },
+                  { num: 'OPI', label: 'Over the Phone' },
+                  { num: 'On-site', label: 'In Person' },
+                  { num: '$0', label: 'To Create a Profile' },
                 ].map(s => (
                   <Box key={s.label}>
                     <Typography
@@ -879,7 +856,7 @@ function LandingPage() {
                     maxWidth: { xs: 'calc(100% - 24px)', sm: 'none' },
                   }}
                 >
-                  <span>✅</span> HIPAA &amp; Title VI Compliant
+                  <span>✅</span> Legal · Medical · Business
                 </Box>
 
                 {/* Card */}
@@ -911,7 +888,7 @@ function LandingPage() {
                         Available Interpreters
                       </Typography>
                       <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,0.40)', mt: 0.25 }}>
-                        Matched to your request
+                        Example profiles (illustration)
                       </Typography>
                     </Box>
                     <Box
@@ -1094,7 +1071,7 @@ function LandingPage() {
                     maxWidth: { xs: 'calc(100% - 24px)', sm: 'none' },
                   }}
                 >
-                  <span>⚡</span> Avg. match time under 60 seconds
+                  <span>⚡</span> Book on demand or schedule ahead
                 </Box>
               </Box>
             </Grid>
@@ -1130,7 +1107,7 @@ function LandingPage() {
             <Grid item xs={12} md={6}>
               <Typography sx={sectionLabel}>The Opportunity</Typography>
               <Typography sx={sectionTitle}>
-                A $9.3 Billion Market{' '}
+                Language Access,{' '}
                 <Box component='span' sx={{ color: blue }}>
                   Underserved
                 </Box>{' '}
@@ -1138,8 +1115,8 @@ function LandingPage() {
               </Typography>
               <Typography sx={{ ...sectionSub, mb: 3.5 }}>
                 Over 68 million people in the U.S. speak a language other than English at home.
-                Federal laws mandate certified language access — yet small and midsize businesses
-                are left without affordable, reliable options. Speakwide fills that gap.
+                Federal law requires language access in many settings — yet small and midsize
+                businesses are left without affordable, reliable options. Speakwide fills that gap.
               </Typography>
               <Stack spacing={1.75}>
                 {marketPoints.map(pt => (
@@ -1240,14 +1217,14 @@ function LandingPage() {
           <Box textAlign='center' mb={6.75}>
             <Typography sx={sectionLabel}>How It Works</Typography>
             <Typography sx={sectionTitle}>
-              Book a Certified Interpreter{' '}
+              Book a Professional Interpreter{' '}
               <Box component='span' sx={{ color: blue }}>
                 in Minutes
               </Box>
             </Typography>
             <Typography sx={{ ...sectionSub, mx: 'auto' }}>
-              Our platform automatically matches your request to the right certified interpreter —
-              no phone calls, no agency middlemen, no waiting.
+              Our platform automatically matches your request to the right interpreter — no phone
+              calls, no agency middlemen, no waiting.
             </Typography>
           </Box>
           <Grid container spacing={2.25}>
@@ -1530,8 +1507,8 @@ function LandingPage() {
                 </Typography>
                 <Typography sx={{ fontSize: 15, lineHeight: 1.65, mb: 3.25, color: textBody }}>
                   Whether you're a law firm, clinic, construction company, or HR department —
-                  Speakwide gives you on-demand access to certified professionals who understand
-                  your industry's compliance requirements.
+                  Speakwide gives you on-demand access to vetted professionals who understand your
+                  industry's compliance requirements.
                 </Typography>
                 <Stack component='ul' spacing={1.5} sx={{ listStyle: 'none', p: 0, mb: 4.25 }}>
                   {bizPoints.map(pt => (
@@ -1612,7 +1589,7 @@ function LandingPage() {
                 <Typography
                   sx={{ fontSize: 15, lineHeight: 1.65, mb: 3.25, color: 'rgba(255,255,255,0.60)' }}
                 >
-                  Join Speakwide's growing network of certified interpreters. Earn more with
+                  Join Speakwide's growing network of professional interpreters. Earn more with
                   transparent payouts, build your professional profile, and get a consistent
                   pipeline of vetted bookings.
                 </Typography>
@@ -1667,14 +1644,14 @@ function LandingPage() {
           <Box textAlign='center' mb={6.75}>
             <Typography sx={sectionLabel}>Compliance Built In</Typography>
             <Typography sx={sectionTitle}>
-              Meet Every{' '}
+              Support Your{' '}
               <Box component='span' sx={{ color: blue }}>
-                Regulatory Requirement
+                Language Access Obligations
               </Box>
             </Typography>
             <Typography sx={{ ...sectionSub, mx: 'auto' }}>
-              Speakwide is designed from the ground up for regulated industries. Every session is
-              logged. Every interpreter is verified. Every document is audit-ready.
+              Federal law requires many organizations to provide qualified interpreters. Speakwide
+              makes them easier to request and helps you keep a record of the help you provide.
             </Typography>
           </Box>
           <Grid container spacing={2.25}>
@@ -1896,7 +1873,7 @@ function LandingPage() {
                 </Box>
               </Typography>
               <Typography sx={{ ...sectionSub, mb: 4 }}>
-                Access certified interpreters from anywhere — your desktop, phone, or tablet.
+                Access professional interpreters from anywhere — your desktop, phone, or tablet.
                 Speakwide is available on iOS, Android, and web so you're never without language
                 support when it matters most.
               </Typography>
@@ -2120,7 +2097,7 @@ function LandingPage() {
             sx={{ fontSize: 17, color: 'rgba(255,255,255,0.70)', lineHeight: 1.7, mb: 4 }}
           >
             Subscribe for early access and platform updates — or create your profile right now and
-            get instant access to certified professional interpreters.
+            get instant access to professional interpreters.
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} mb={2}>
             <InputBase
@@ -2171,85 +2148,6 @@ function LandingPage() {
               Create Your Profile at Speakwide.com →
             </Button>
           </MuiLink>
-        </Container>
-      </Box>
-
-      {/* ── TESTIMONIALS ─────────────────────────────────────────────────── */}
-      <Box component='section' sx={{ py: 12 }}>
-        <Container maxWidth='lg'>
-          <Box textAlign='center' mb={6.75}>
-            <Typography sx={sectionLabel}>What People Are Saying</Typography>
-            <Typography sx={sectionTitle}>
-              Trusted by{' '}
-              <Box component='span' sx={{ color: blue }}>
-                Businesses &amp; Interpreters
-              </Box>
-            </Typography>
-          </Box>
-          <Grid container spacing={2.75}>
-            {testimonials.map(t => (
-              <Grid item xs={12} md={4} key={t.initials}>
-                <Box
-                  sx={{
-                    bgcolor: offWhite,
-                    borderRadius: 3,
-                    border: `1px solid ${border}`,
-                    p: '30px 26px',
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                  }}
-                >
-                  <Typography sx={{ color: '#f59e0b', fontSize: 18, mb: 1.5 }}>★★★★★</Typography>
-                  <Typography
-                    sx={{
-                      fontSize: 14,
-                      color: textBody,
-                      lineHeight: 1.7,
-                      flex: 1,
-                      mb: 2.5,
-                      fontStyle: 'italic',
-                    }}
-                  >
-                    "{t.quote}"
-                  </Typography>
-                  <Stack direction='row' spacing={1.5} alignItems='center'>
-                    <Box
-                      sx={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: '50%',
-                        background: t.bg,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontFamily: 'Poppins, sans-serif',
-                        fontSize: 14,
-                        fontWeight: 700,
-                        color: '#fff',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {t.initials}
-                    </Box>
-                    <Box>
-                      <Typography
-                        sx={{
-                          fontFamily: 'Poppins, sans-serif',
-                          fontSize: 14,
-                          fontWeight: 700,
-                          color: '#0D0C2B',
-                        }}
-                      >
-                        {t.name}
-                      </Typography>
-                      <Typography sx={{ fontSize: 12, color: textMuted }}>{t.role}</Typography>
-                    </Box>
-                  </Stack>
-                </Box>
-              </Grid>
-            ))}
-          </Grid>
         </Container>
       </Box>
 
@@ -2319,8 +2217,8 @@ function LandingPage() {
                 sx={{ height: 36, mb: 2 }}
               />
               <Typography sx={{ fontSize: 14, lineHeight: 1.7, mb: 2, maxWidth: 300 }}>
-                Transforming language services through technology. Certified interpreters on demand
-                for legal, medical, and business needs.
+                Transforming language services through technology. Professional interpreters on
+                demand for legal, medical, and business needs.
               </Typography>
               <Typography sx={{ fontSize: 14, mb: 0.75 }}>
                 📞{' '}

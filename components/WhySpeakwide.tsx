@@ -3,13 +3,13 @@ const features = [
     iconCls: 'sw-fi-lav',
     icon: '🔄',
     title: 'Dual-Sided Marketplace',
-    desc: 'Like Uber for language services — clients and certified interpreters each have their own tools, profiles, and workflows. Automatic matching, zero agency middlemen.',
+    desc: 'Like Uber for language services — clients and interpreters each have their own tools, profiles, and workflows. Automatic matching, zero agency middlemen.',
   },
   {
     iconCls: 'sw-fi-blue',
     icon: '✅',
-    title: '100% Certified & Vetted',
-    desc: 'Every interpreter on Speakwide passes credential verification, language proficiency assessments, and a comprehensive onboarding interview. Medical and legal certification standards enforced.',
+    title: 'Vetted Professionals',
+    desc: 'Every interpreter is reviewed before being approved on the platform. Profiles show languages, specialties, credentials, and ratings so you can choose with confidence.',
   },
   {
     iconCls: 'sw-fi-navy',
@@ -20,8 +20,8 @@ const features = [
   {
     iconCls: 'sw-fi-green',
     icon: '📋',
-    title: 'Auto Compliance Logs',
-    desc: 'Post-session compliance documentation — interpreter certifications, session duration, language pair — generated automatically and stored for HIPAA and Title VI audit readiness.',
+    title: 'Session Records',
+    desc: "Each session's date, duration, language, and interpreter are recorded in your dashboard, which helps you document the language assistance you provide.",
   },
   {
     iconCls: 'sw-fi-amber',
@@ -33,7 +33,7 @@ const features = [
     iconCls: 'sw-fi-coral',
     icon: '📅',
     title: 'On-Demand & Scheduled',
-    desc: 'Need an interpreter in the next 60 seconds or for a deposition next Thursday? Speakwide handles both with real-time booking and calendar management tools.',
+    desc: 'Need an interpreter right now or for a deposition next Thursday? Speakwide handles both with real-time booking and calendar management tools.',
   },
 ];
 

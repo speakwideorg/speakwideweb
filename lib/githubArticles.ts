@@ -135,3 +135,48 @@ export function parseArticle(content: string): {
   });
   return { frontmatter, body: match[2] ?? '' };
 }
+
+export interface IArticleSummary {
+  slug: string;
+  title: string;
+  date: string;
+  excerpt: string;
+  category: string;
+}
+
+/**
+ * Title, date, excerpt and category of every article, newest first. An article
+ * that can't be loaded is skipped. Returns an empty list if GitHub is
+ * unreachable and nothing is cached.
+ */
+export async function listArticleSummaries(): Promise<IArticleSummary[]> {
+  const bySlug = new Map<string, IArticleSummary>();
+
+  try {
+    const files = await listArticleFiles();
+    await Promise.all(
+      files.map(async file => {
+        const slug = articleFileToSlug(file.name);
+        if (bySlug.has(slug)) return;
+        try {
+          const { frontmatter: fm } = parseArticle(await fetchArticleMarkdown(file));
+          bySlug.set(slug, {
+            slug,
+            title: fm.title ?? '',
+            date: fm.date ?? '',
+            excerpt: fm.excerpt ?? '',
+            category: fm.category ?? 'Industry',
+          });
+        } catch {
+          // Skip an article that can't be loaded rather than failing the whole list
+        }
+      })
+    );
+  } catch {
+    // GitHub unreachable and nothing cached yet
+  }
+
+  return Array.from(bySlug.values()).sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+}

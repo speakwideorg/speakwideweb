@@ -1,24 +1,11 @@
-import {
-  articleFileToSlug,
-  fetchArticleMarkdown,
-  listArticleFiles,
-  parseArticle,
-} from '@/lib/githubArticles';
+import { IArticleSummary, listArticleSummaries } from '@/lib/githubArticles';
 import Wrapper from '@/layout/wrapper/Wrapper';
 import { Box, Card, CardContent, Chip, Container, Grid, Typography } from '@mui/material';
 import { GetServerSideProps } from 'next';
 import NextLink from 'next/link';
 
-interface IArticle {
-  slug: string;
-  title: string;
-  date: string;
-  excerpt: string;
-  category: string;
-}
-
 interface IInsightsProps {
-  articles: IArticle[];
+  articles: IArticleSummary[];
 }
 
 const categoryColors: Record<string, string> = {
@@ -97,6 +84,7 @@ export default function InsightsPage({ articles }: IInsightsProps) {
                               year: 'numeric',
                               month: 'long',
                               day: 'numeric',
+                              timeZone: 'UTC',
                             })
                           : ''}
                       </Typography>
@@ -113,35 +101,6 @@ export default function InsightsPage({ articles }: IInsightsProps) {
 }
 
 export const getServerSideProps: GetServerSideProps = async () => {
-  const articlesMap = new Map<string, IArticle>();
-
-  try {
-    const mdFiles = await listArticleFiles();
-    await Promise.all(
-      mdFiles.map(async file => {
-        const slug = articleFileToSlug(file.name);
-        if (articlesMap.has(slug)) return;
-        try {
-          const { frontmatter: fm } = parseArticle(await fetchArticleMarkdown(file));
-          articlesMap.set(slug, {
-            slug,
-            title: fm.title ?? '',
-            date: fm.date ?? '',
-            excerpt: fm.excerpt ?? '',
-            category: fm.category ?? 'Industry',
-          });
-        } catch {
-          // Skip an article that can't be loaded rather than failing the whole list
-        }
-      })
-    );
-  } catch {
-    // GitHub unreachable and nothing cached yet: show the empty state
-  }
-
-  const articles = Array.from(articlesMap.values()).sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
-
+  const articles = await listArticleSummaries();
   return { props: { articles } };
 };
