@@ -14,7 +14,7 @@ interface IArticle {
   category?: string;
 }
 
-const REPO = 'mgenece/speakwideweb';
+const REPO = 'speakwideorg/speakwideweb';
 const PATHS = ['articles', 'insights', 'content/articles', 'posts'];
 
 const CategoryColors = {

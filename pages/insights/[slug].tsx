@@ -1,4 +1,11 @@
 import { siteUrl } from '@/config/constants';
+import {
+  articleFileToSlug,
+  fetchArticleMarkdown,
+  listArticleFiles,
+  parseArticle,
+  renderArticleHtml,
+} from '@/lib/githubArticles';
 import Wrapper from '@/layout/wrapper/Wrapper';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Chip, Container, Divider, Typography } from '@mui/material';
@@ -214,18 +221,6 @@ export default function ArticlePage({
 //   return filename.replace(/\.mdx?$/, '').replace(/^\d{4}-\d{2}-\d{2}-/, '');
 // }
 
-function parseFrontmatter(content: string): { frontmatter: Record<string, string>; body: string } {
-  const match = content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!match) return { frontmatter: {}, body: content };
-  const frontmatter: Record<string, string> = {};
-  match[1]?.split('\n').forEach(line => {
-    const colonIdx = line.indexOf(':');
-    if (colonIdx > -1)
-      frontmatter[line.slice(0, colonIdx).trim()] = line.slice(colonIdx + 1).trim();
-  });
-  return { frontmatter, body: match[2] ?? '' };
-}
-
 export const getServerSideProps: GetServerSideProps = async ({ params }) => {
   const rawSlug = params?.slug as string;
   const datePattern = /^\d{4}-\d{2}-\d{2}-/;
@@ -243,41 +238,33 @@ export const getServerSideProps: GetServerSideProps = async ({ params }) => {
 
   const slug = rawSlug;
 
-  // Fetch from remote GitHub API
+  // Load from GitHub (cached). If GitHub is unreachable and nothing is cached,
+  // the error propagates and Next.js answers 500, a temporary error, rather than
+  // 404, which would tell search engines the article no longer exists.
+  const files = await listArticleFiles();
+  const file = files.find(f => {
+    const baseName = f.name.replace(/\.mdx?$/i, '');
+    return baseName === slug || articleFileToSlug(f.name) === slug;
+  });
+  if (!file) return { notFound: true };
+
+  const { frontmatter, body } = parseArticle(await fetchArticleMarkdown(file));
+  let contentHtml: string;
   try {
-    const listRes = await fetch(
-      'https://api.github.com/repos/mgenece/speakwideweb/contents/articles',
-      { headers: { Accept: 'application/vnd.github.v3+json' } }
-    );
-    if (!listRes.ok) return { notFound: true };
-    const files: Array<{ name: string; download_url: string }> = await listRes.json();
-    const file = files.find(f => {
-      if (!f.name.endsWith('.md') && !f.name.endsWith('.mdx')) return false;
-      const baseName = f.name.replace(/\.mdx?$/i, '');
-      const stripped = baseName.replace(/^\d{4}-\d{2}-\d{2}-/, '');
-      return baseName === slug || stripped === slug;
-    });
-    if (!file) return { notFound: true };
-    const rawRes = await fetch(file.download_url);
-    const raw = await rawRes.text();
-    const { frontmatter, body } = parseFrontmatter(raw);
-    const renderRes = await fetch('https://api.github.com/markdown', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/vnd.github.v3+json' },
-      body: JSON.stringify({ text: body, mode: 'gfm' }),
-    });
-    const contentHtml = renderRes.ok ? await renderRes.text() : `<pre>${body}</pre>`;
-    return {
-      props: {
-        title: frontmatter.title ?? '',
-        date: frontmatter.date ?? '',
-        excerpt: frontmatter.excerpt ?? '',
-        category: frontmatter.category ?? 'Industry',
-        contentHtml,
-        slug,
-      },
-    };
+    contentHtml = await renderArticleHtml(file.name, body);
   } catch {
-    return { notFound: true };
+    // Same fallback as before: show the article text unformatted
+    contentHtml = `<pre>${body.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`;
   }
+
+  return {
+    props: {
+      title: frontmatter.title ?? '',
+      date: frontmatter.date ?? '',
+      excerpt: frontmatter.excerpt ?? '',
+      category: frontmatter.category ?? 'Industry',
+      contentHtml,
+      slug,
+    },
+  };
 };
