@@ -13,6 +13,7 @@ import EmailIcon from '@/ui/Icons/EmailIcon';
 import PhoneIcon2 from '@/ui/Icons/PhoneIcon2';
 import MuiModalWrapper from '@/ui/Modal/MuiModalWrapper';
 import { Box, Button, IconButton, Stack, Typography } from '@mui/material';
+import { trackEvent } from '@/lib/analytics';
 import { useMutation } from '@tanstack/react-query';
 import Image from 'next/image';
 import { useState } from 'react';
@@ -122,6 +123,10 @@ export default function HelpSupportMain() {
                   aria-label='Call'
                   onClick={() => {
                     handleToggleOptionModal();
+                    trackEvent('contact_clicked', {
+                      contact_method: 'phone',
+                      cta_location: 'help_support',
+                    });
                     window.location.href = `tel:${supportPhone}`;
                   }}
                 >
@@ -138,6 +143,10 @@ export default function HelpSupportMain() {
                   aria-label='Email'
                   onClick={() => {
                     handleToggleOptionModal();
+                    trackEvent('contact_clicked', {
+                      contact_method: 'email',
+                      cta_location: 'help_support',
+                    });
                     window.location.href = `mailto:${supportEmail}?subject=${encodeURIComponent(
                       supportEmailSubject
                     )}`;

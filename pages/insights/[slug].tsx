@@ -6,12 +6,14 @@ import {
   parseArticle,
   renderArticleHtml,
 } from '@/lib/githubArticles';
+import { useArticleAnalytics } from '@/hooks/useArticleAnalytics';
 import Wrapper from '@/layout/wrapper/Wrapper';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Chip, Container, Divider, Typography } from '@mui/material';
 import { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import NextLink from 'next/link';
+import { useRef } from 'react';
 
 interface IArticlePageProps {
   title: string;
@@ -87,6 +89,9 @@ export default function ArticlePage({
   contentHtml,
   slug,
 }: IArticlePageProps) {
+  const articleRef = useRef<HTMLElement>(null);
+  useArticleAnalytics(slug, category, articleRef);
+
   const formattedDate = date
     ? new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
     : '';
@@ -117,7 +122,7 @@ export default function ArticlePage({
         )}
       </Head>
       <Container maxWidth='md'>
-        <Box py={8}>
+        <Box component='article' ref={articleRef} data-article-slug={slug} py={8}>
           {/* <Divider /> */}
           <NextLink
             href='/#insights'

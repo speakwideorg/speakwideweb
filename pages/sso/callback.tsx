@@ -1,6 +1,7 @@
 import { userProfileApi } from '@/api/functions/profile.api';
 import { storageKeys } from '@/config/constants';
 import { useAppDispatch } from '@/hooks/redux/useAppDispatch';
+import { trackLogin } from '@/lib/analytics';
 import { refreshFCMToken } from '@/lib/fcm-helpers';
 import { isSubscriptionActiveOrTrial } from '@/lib/functions/_helpers.lib';
 import { saveInLocalStorage, setCookieClient } from '@/lib/functions/storage.lib';
@@ -80,6 +81,7 @@ export default function SsoCallback() {
         setCookieClient(storageKeys.cookies.jwtToken, token);
         refreshFCMToken();
         toast.success('Login successful.');
+        trackLogin('client', 'active', 'sso');
         router.replace('/user/dashboard/');
       } catch {
         destroyCookie(null, storageKeys.cookies.jwtToken, { path: '/' });
