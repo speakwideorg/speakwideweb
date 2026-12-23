@@ -14,6 +14,8 @@ interface IPaymentProcessorProps {
   sessionFeeLabel?: string;
   children?: React.ReactNode;
   onSuccess?: () => void;
+  /** A bank (ACH) payment was accepted and is clearing. Defaults to onSuccess. */
+  onPending?: () => void;
   onError?: (error: string) => void;
 }
 
@@ -27,10 +29,12 @@ export default function PaymentProcessor({
   sessionFeeLabel,
   children,
   onSuccess,
+  onPending,
   onError,
 }: IPaymentProcessorProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentCompleted, setPaymentCompleted] = useState(false);
+  const [paymentPending, setPaymentPending] = useState(false);
 
   const paymentAttemptedRef = useRef(false);
   const confirmPaymentMutation = useConfirmPayment({
@@ -40,10 +44,18 @@ export default function PaymentProcessor({
       setIsProcessing(false);
       onSuccess?.();
     },
+    onPendingServer: message => {
+      // The bank is clearing the payment: never offer to pay again.
+      setPaymentPending(true);
+      setIsProcessing(false);
+      toast(message, { duration: 10000 });
+      (onPending ?? onSuccess)?.();
+    },
     onErrorServer: () => {
       setIsProcessing(false);
       paymentAttemptedRef.current = false;
-      const msg = 'Payment confirmed by gateway, but server verification failed. Please try again.';
+      const msg =
+        'We could not confirm this payment. Please check your requests before trying again.';
       onError?.(msg);
     },
   });
@@ -52,7 +64,7 @@ export default function PaymentProcessor({
 
   const handlePayment = async () => {
     // Guard against multiple calls
-    if (!stripe || !clientSecret || isProcessing || paymentCompleted) {
+    if (!stripe || !clientSecret || isProcessing || paymentCompleted || paymentPending) {
       return;
     }
 
@@ -201,10 +213,19 @@ export default function PaymentProcessor({
         color='primary'
         fullWidth
         onClick={handlePayment}
-        disabled={!stripe || !clientSecret || !paymentMethodId || isProcessing || paymentCompleted}
+        disabled={
+          !stripe ||
+          !clientSecret ||
+          !paymentMethodId ||
+          isProcessing ||
+          paymentCompleted ||
+          paymentPending
+        }
       >
         {paymentCompleted ? (
           'Payment Completed ✓'
+        ) : paymentPending ? (
+          'Bank Payment Processing'
         ) : isProcessing ? (
           <>
             <CircularProgress size={20} color='inherit' sx={{ mr: 1 }} />
@@ -228,6 +249,16 @@ export default function PaymentProcessor({
           sx={{ mt: 1, display: 'block', textAlign: 'center' }}
         >
           ✓ Payment has been successfully processed
+        </Typography>
+      )}
+
+      {paymentPending && (
+        <Typography
+          variant='caption'
+          color='text.secondary'
+          sx={{ mt: 1, display: 'block', textAlign: 'center' }}
+        >
+          Your bank is clearing this payment. Your booking is confirmed once it clears.
         </Typography>
       )}
     </Box>
