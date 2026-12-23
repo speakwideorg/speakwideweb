@@ -1,35 +1,16 @@
+import { handleDownload, makeSessionVerifier } from '@/lib/server/downloadGuard';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+// Named one by one so Next.js fills them in at build time, as for the rest of the site.
+const env = {
+  NEXT_APP_BASE_URL: process.env.NEXT_APP_BASE_URL,
+  NEXT_APP_TOKEN_NAME: process.env.NEXT_APP_TOKEN_NAME,
+  NEXT_PUBLIC_S3_CDN_URL: process.env.NEXT_PUBLIC_S3_CDN_URL,
+};
+
+// Signed-in visitors only, our file storage only, no redirects (security Item 2).
+const verifySession = makeSessionVerifier(env, fetch);
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const { url, filename } = req.query;
-
-  if (!url || typeof url !== 'string') {
-    return res.status(400).json({ error: 'URL parameter is required' });
-  }
-
-  try {
-    const fileResponse = await fetch(url);
-
-    if (!fileResponse.ok) {
-      return res.status(fileResponse.status).json({ error: 'Failed to fetch file from storage' });
-    }
-
-    const contentType = fileResponse.headers.get('content-type') || 'application/octet-stream';
-    const downloadName =
-      (typeof filename === 'string' && filename) || url.split('/').pop() || 'download';
-
-    res.setHeader('Content-Type', contentType);
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${encodeURIComponent(downloadName)}"`
-    );
-
-    const arrayBuffer = await fileResponse.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    return res.status(200).send(buffer);
-  } catch (error) {
-    console.error('API download error:', error);
-    return res.status(500).json({ error: 'Failed to process file download' });
-  }
+  return handleDownload(req, res, { env, fetch, verifySession });
 }
