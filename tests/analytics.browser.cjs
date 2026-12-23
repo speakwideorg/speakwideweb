@@ -85,12 +85,18 @@ async function open(browser, { mobile = false, api = {}, cookies = [], beforeLoa
   const hits = [];
   const raw = [];
   const calls = [];
+  // Clarity script requests, with the page address at that moment (Item 1)
+  const clarity = [];
   const routes = { ...defaultApi, ...api };
   await page.setRequestInterception(true);
   page.on('request', req => {
     const url = req.url();
     const js = body => req.respond({ status: 200, contentType: 'application/javascript', body });
     if (/google-analytics|doubleclick|google\.com\/(ccm|pagead|as\/)/.test(url)) raw.push(url);
+    if (url.includes('clarity.ms')) {
+      clarity.push({ url, page: page.url() });
+      return req.respond({ status: 200, contentType: 'application/javascript', body: '' });
+    }
     if (/\/g\/collect/.test(url)) {
       raw.push(decodeURIComponent(url) + ' ' + decodeURIComponent(req.postData() || ''));
       const shared = Object.fromEntries(new URL(url).searchParams);
@@ -135,6 +141,7 @@ async function open(browser, { mobile = false, api = {}, cookies = [], beforeLoa
     hits,
     raw,
     calls,
+    clarity,
     names,
     count: name => names().filter(n => n === name).length,
     find: name => hits.find(h => h.en === name),
@@ -336,6 +343,24 @@ const tests = {
     await t.flush();
     assert.equal(t.count('login_success'), 1);
     assert.equal(t.find('login_success')['ep.method'], 'sso');
+    checkClarity(t);
+    return t;
+  },
+  async 'company SSO: one-time code swapped, never sent to GA4 or Clarity'(browser, mobile) {
+    const t = await open(browser, {
+      mobile,
+      api: { '/sso/exchange': { token: 'SECRET-jwt', userId: 'u1', name: person.name } },
+    });
+    await t.goto('/sso/callback/?code=SECRETcode0123');
+    await t.page.waitForFunction(() => location.pathname.includes('/user/'));
+    await t.flush();
+    assert.ok(
+      t.calls.some(c => c.includes('/sso/exchange')),
+      'the code was swapped for the token'
+    );
+    assert.equal(t.count('login_success'), 1);
+    checkClarity(t);
+    assert.ok(t.clarity.length > 0, 'Clarity starts on the next page, whose address is clean');
     return t;
   },
   async 'referral inquiry: once, despite a double click'(browser, mobile) {
@@ -542,6 +567,14 @@ const tests = {
     return t;
   },
 };
+
+/** Clarity records page addresses: it must never start on the SSO callback page (Item 1). */
+function checkClarity(t) {
+  assert.ok(
+    t.clarity.every(c => !c.page.includes('/sso/callback') && !/SECRET/.test(c.url + c.page)),
+    `Clarity loaded on the SSO callback page: ${JSON.stringify(t.clarity)}`
+  );
+}
 
 async function submitReferral(t) {
   await t.goto(`/referral/?source=partner-a&email=${person.email}`);

@@ -150,8 +150,25 @@ interface ISsoInitiateRes {
 
 export const initiateSsoApi = async (params: ISsoInitiatePayload) => {
   const res = await axiosInstance.get<ISsoInitiateRes>(endpoints.sso.initiate, {
-    params,
+    // exchange=code: the server sends /sso/callback a one-time code, never a login token
+    params: { ...params, exchange: 'code' },
   });
+  return res.data;
+};
+
+interface ISsoExchangeRes {
+  status: number;
+  message: string;
+  data: { token: string; userId: string; name: string; email: string };
+}
+
+/** Swaps the one-time code from /sso/callback for the login token (once, within 2 minutes). */
+export const exchangeSsoCodeApi = async (code: string) => {
+  const res = await axiosInstance.post<ISsoExchangeRes>(
+    endpoints.sso.exchange,
+    { code },
+    { headers: { 'x-suppress-toast': 'true' } }
+  );
   return res.data;
 };
 

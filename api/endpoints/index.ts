@@ -29,6 +29,7 @@ export const endpoints = {
   sso: {
     checkDomain: '/sso/check-domain',
     initiate: '/sso/initiate',
+    exchange: '/sso/exchange',
   },
   onBoard: {
     user: {

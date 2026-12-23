@@ -208,6 +208,46 @@ function isEnabled(): boolean {
 
 let currentPage = '';
 
+/* -------------------------------------------------------------------------- */
+/*                              Microsoft Clarity                             */
+/* -------------------------------------------------------------------------- */
+
+const clarityProjectId = 'wj83etb125';
+/** Pages whose address can carry a sign-in code or token: no outside script may load there. */
+const sensitivePaths = /^\/(auth\/)?sso\/callback(\/|$)/i;
+
+interface IClarityWindow {
+  clarity?: { (...args: unknown[]): void; q?: unknown[] };
+  __swClarityReady?: boolean;
+}
+
+/**
+ * Starts Clarity once, on the production site only, and never on the SSO callback page
+ * (Clarity records the page address). Safe to call on every page change: on the callback
+ * page it waits, and Clarity starts on the next page, whose address is clean.
+ */
+export function initClarity(): boolean {
+  try {
+    if (typeof window === 'undefined') return false;
+    if (!productionHosts.includes(window.location.hostname)) return false;
+    if (sensitivePaths.test(window.location.pathname)) return false;
+    const w = window as unknown as IClarityWindow;
+    if (w.__swClarityReady) return true;
+    w.__swClarityReady = true;
+    // Clarity's standard stub: calls made before the script loads wait in `q`
+    const queue: unknown[] = [];
+    w.clarity =
+      w.clarity || Object.assign((...args: unknown[]) => void queue.push(args), { q: queue });
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.clarity.ms/tag/${clarityProjectId}`;
+    document.head.appendChild(script);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Starts GA4 once. Safe to call from anywhere, any number of times. */
 export function initAnalytics(): boolean {
   if (!isEnabled()) return false;
