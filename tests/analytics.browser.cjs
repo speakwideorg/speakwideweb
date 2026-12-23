@@ -121,7 +121,7 @@ async function open(browser, { mobile = false, api = {}, cookies = [], beforeLoa
         contentType: 'application/json',
         body: JSON.stringify(
           status >= 400
-            ? { status, message: 'Rejected' }
+            ? { status, message: reply?.message || 'Rejected', data: reply?.data }
             : { status, message: 'ok', token: 'SECRET-jwt', data: reply }
         ),
       });
@@ -406,6 +406,42 @@ const tests = {
     await t.page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
     await t.flush();
     checkRequest(t);
+    return t;
+  },
+  async 'request, bank client: still clearing is not called paid, not counted, no retry'(
+    browser,
+    mobile
+  ) {
+    const t = await open(browser, {
+      mobile,
+      cookies: signedIn('user'),
+      api: {
+        ...requestApi,
+        '/session/request': {
+          clientSecret: 'pi_SECRET_secret_SECRET',
+          paymentIntentId: 'pi_SECRET',
+          amount: 85,
+        },
+        '/session/check-transaction-status': {
+          httpStatus: 402,
+          message: 'Your bank payment is still processing.',
+          data: { payment_status: 'processing' },
+        },
+      },
+    });
+    await requestInterpreter(t);
+    await click(t.page, 'Confirm Payment');
+    await t.page.waitForFunction(
+      () => document.body.innerText.includes('Your bank payment is still processing.'),
+      { timeout: 15000 }
+    );
+    await t.page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+    const text = await t.page.evaluate(() => document.body.innerText);
+    assert.ok(!/Payment successful|Session request successful/i.test(text), 'not called paid');
+    await t.flush();
+    assert.equal(t.count('interpreter_request_submitted'), 0, 'unpaid must not count');
+    const checks = t.calls.filter(c => c.includes('/session/check-transaction-status'));
+    assert.equal(checks.length, 1, 'a definite answer is not retried');
     return t;
   },
   async 'booking: counted when the interpreter accepts'(browser, mobile) {

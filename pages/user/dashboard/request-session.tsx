@@ -316,6 +316,11 @@ const RequestSession = () => {
                     toast.success('Session request successful!');
                     resetAllSessionState();
                   }}
+                  onPending={() => {
+                    // Bank payment clearing: the request waits for the bank (Stripe webhook
+                    // notifies interpreters then). Not paid yet, so not counted in GA4.
+                    resetAllSessionState();
+                  }}
                 />
               </Elements>
             </Box>
