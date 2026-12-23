@@ -134,6 +134,15 @@ export async function downloadFile(url: string, filename?: string) {
     const downloadApiUrl = `/api/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(cleanFilename)}`;
 
     const response = await fetch(downloadApiUrl);
+    if ([400, 401, 403, 404, 413].includes(response.status)) {
+      // Refused (signed out, not our storage, missing, too large): opening the link won't help
+      toast.error(
+        response.status === 401
+          ? 'Please sign in again to download this file.'
+          : 'Could not download file.'
+      );
+      return;
+    }
     if (!response.ok) throw new Error('API download failed');
 
     const blob = await response.blob();
