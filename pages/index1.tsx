@@ -1646,12 +1646,12 @@ function LandingPage() {
                   {
                     label: 'App Store',
                     sub: 'Download on the',
-                    href: 'https://apps.apple.com/app/speakwide',
+                    href: 'https://apps.apple.com/us/app/speakwide-client/id6756369423',
                   },
                   {
                     label: 'Google Play',
                     sub: 'Get it on',
-                    href: 'https://play.google.com/store/apps/details?id=com.speakwide',
+                    href: 'https://play.google.com/store/apps/details?id=com.speakwideuser',
                   },
                   { label: 'Web Browser', sub: 'Use on', href: 'https://speakwide.com' },
                 ].map(badge => (

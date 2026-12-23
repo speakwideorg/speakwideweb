@@ -1,3 +1,4 @@
+import AnalyticsTracker from '@/components/AnalyticsTracker';
 import EventListeners from '@/components/EventListener/EventListener';
 import NotificationProvider from '@/components/layouts/NotificationProvider';
 import { checkWindow } from '@/lib/functions/_helpers.lib';
@@ -76,6 +77,7 @@ export default function CustomApp(props: ICustomAppProps) {
           content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'
         />
       </Head>
+      <AnalyticsTracker />
       <AppCacheProvider {...props}>
         <Provider store={store}>
           <SafePersistGate>

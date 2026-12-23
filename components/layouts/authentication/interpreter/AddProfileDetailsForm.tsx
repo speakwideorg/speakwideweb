@@ -1,6 +1,7 @@
 import { areaOfInterestApi, langListApi } from '@/api/functions/cms.api';
 import { interpreterProfileUpdateApi } from '@/api/functions/profile.api';
 import { maxFileSize, queryKeys, storageKeys } from '@/config/constants';
+import { trackEvent } from '@/lib/analytics';
 import { onlyNumberInput, safeJsonParse } from '@/lib/functions/_helpers.lib';
 import {
   certificateUploadHint,
@@ -98,6 +99,7 @@ function AddProfileDetailsForm() {
   const interpreterSignupMutation = useMutation({
     mutationFn: interpreterProfileUpdateApi,
     onSuccess: () => {
+      trackEvent('interpreter_application_submitted', { user_type: 'interpreter' });
       toast.success('Interpreter registered successfully');
       const loginDataStr = sessionStorage.getItem(storageKeys.sessionStorage.onBoardData);
       const loginData = safeJsonParse<any>(loginDataStr);

@@ -2,6 +2,7 @@ import { signUpMutation } from '@/api/functions/auth.api';
 import { cmsDataApi } from '@/api/functions/cms.api';
 import UserSignupAgreement from '@/components/UserSignupAgreement/UserSignupAgreement';
 import { storageKeys } from '@/config/constants';
+import { trackRegistration } from '@/lib/analytics';
 import { saveInSessionStorage } from '@/lib/functions/storage.lib';
 import { strictEmailRegex } from '@/lib/regex';
 import InputFieldCommon from '@/ui/CommonInput/CommonInput';
@@ -109,6 +110,7 @@ function SignupFormUser() {
   const captcha = useRegistrationCaptcha<FormData, Awaited<ReturnType<typeof signUpMutation>>>({
     action: 'user_signup',
     onSuccess: (response, submitted) => {
+      trackRegistration('client', typeof sharingId === 'string');
       const formData = {
         email: String(submitted.get('email')),
         phoneNumber: String(submitted.get('phone')),

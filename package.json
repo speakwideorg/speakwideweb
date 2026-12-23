@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test:captcha:browser": "node tests/registration-captcha.browser.cjs",
+    "test:analytics:browser": "node tests/analytics.browser.cjs",
     "test:captcha": "node --test tests/*.test.cjs",
     "dev": "next dev  -p 14384",
     "prebuild": "yarn prettier:fix && yarn lint:fix",

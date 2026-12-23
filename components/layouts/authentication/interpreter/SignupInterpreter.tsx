@@ -2,6 +2,7 @@ import { signupInterpreterApiV2 } from '@/api/functions/auth.api';
 import { cmsDataApi } from '@/api/functions/cms.api';
 import InterpreterSignupAgrement from '@/components/InterpreterSignupAgrement/InterpreterSignupAgrement';
 import { storageKeys } from '@/config/constants';
+import { trackRegistration } from '@/lib/analytics';
 import { getCookie, setCookieClient } from '@/lib/functions/storage.lib';
 import { singupSchemaInterpreter } from '@/lib/schema/auth.schema';
 import InputFieldCommon from '@/ui/CommonInput/CommonInput';
@@ -78,6 +79,7 @@ export default function SignupInterpreter() {
       sessionStorage.setItem(storageKeys.sessionStorage.onBoardData, JSON.stringify(data));
       setCookieClient(storageKeys.cookies.onBoardToken, data.data.token);
       setCookieClient(storageKeys.cookies.userRole, 'interpreter');
+      trackRegistration('interpreter');
       toast.success('Registration successful');
       router.push('/interpreter/onboard/add-profile-details');
     },

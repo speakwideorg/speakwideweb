@@ -14,7 +14,7 @@ interface IArticle {
   category?: string;
 }
 
-const REPO = 'mgenece/speakwideweb';
+const REPO = 'speakwideorg/speakwideweb';
 const PATHS = ['articles', 'insights', 'content/articles', 'posts'];
 
 const CategoryColors = {
@@ -94,6 +94,7 @@ function formatDate(dateStr?: string): string {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
+      timeZone: 'UTC',
     });
   } catch {
     return dateStr;
