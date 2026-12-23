@@ -1,3 +1,4 @@
+import { exchangeSsoCodeApi } from '@/api/functions/auth.api';
 import { userProfileApi } from '@/api/functions/profile.api';
 import { storageKeys } from '@/config/constants';
 import { useAppDispatch } from '@/hooks/redux/useAppDispatch';
@@ -23,7 +24,9 @@ export default function SsoCallback() {
     hasExecutedRef.current = true;
 
     const completeSsoLogin = async () => {
-      const token =
+      const code = (typeof router.query.code === 'string' && router.query.code) || '';
+      // Older servers still put the token in the address; the code flow never does.
+      let token =
         (typeof router.query.token === 'string' && router.query.token) ||
         (typeof router.query.access_token === 'string' && router.query.access_token) ||
         '';
@@ -36,10 +39,28 @@ export default function SsoCallback() {
         (typeof router.query.error === 'string' && router.query.error) ||
         '';
 
+      // Take the code / token out of the address bar and the browser history straight away,
+      // before anything else on the page can read or record the address.
+      window.history.replaceState(window.history.state, '', '/sso/callback/');
+
       if (error) {
         toast.error(error || 'SSO authentication failed.');
         router.replace('/auth/login/?type=organization');
         return;
+      }
+
+      if (!token && code) {
+        try {
+          const exchanged = await exchangeSsoCodeApi(code);
+          token = exchanged?.data?.token || '';
+        } catch {
+          token = '';
+        }
+        if (!token) {
+          toast.error('This sign-in link has expired. Please sign in again.');
+          router.replace('/auth/login/?type=organization');
+          return;
+        }
       }
 
       if (!token) {
