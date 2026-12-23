@@ -408,7 +408,7 @@ const tests = {
     checkRequest(t);
     return t;
   },
-  async 'booking: counted when the interpreter accepts'(browser, mobile) {
+  async 'booking: accepted on the website is left to the server (not sent twice)'(browser, mobile) {
     const t = await open(browser, {
       mobile,
       cookies: signedIn('interpreter'),
@@ -420,11 +420,15 @@ const tests = {
     });
     await t.goto(`/interpreter/dashboard/?sessionDetail=${recordId}`);
     await click(t.page, 'Approve');
-    await new Promise(r => setTimeout(r, 1000));
+    await t.page.waitForFunction(() =>
+      document.body.innerText.includes('Session request accepted successfully')
+    );
+    assert.ok(
+      t.calls.some(c => c.includes(`/session/approve/${recordId}`)),
+      'approve was called'
+    );
     await t.flush();
-    assert.equal(t.count('booking_completed'), 1);
-    assert.equal(t.find('booking_completed')['ep.service_type'], 'VRI');
-    assert.equal(t.find('booking_completed')['ep.interpretation_language'], 'Haitian Creole');
+    assert.equal(t.count('booking_completed'), 0, 'the server counts it');
     return t;
   },
   async 'article: view, scroll, engagement, links, then attribution'(browser, mobile) {

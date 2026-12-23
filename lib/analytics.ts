@@ -23,7 +23,6 @@ export type TAnalyticsEvent =
   | 'interpreter_application_submitted'
   | 'login_success'
   | 'interpreter_request_submitted'
-  | 'booking_completed'
   | 'business_inquiry_submitted'
   | 'article_viewed'
   | 'article_engaged'
@@ -394,14 +393,9 @@ export function trackStagedInterpreterRequest(): void {
   stagedRequest = null;
 }
 
-const confirmedBookings = new Set<string>();
-
-/** The ID only prevents double counting in this tab. It is not sent. */
-export function trackBookingConfirmed(sessionId: string, params: TAnalyticsParams): void {
-  if (confirmedBookings.has(sessionId)) return;
-  confirmedBookings.add(sessionId);
-  trackEvent('booking_completed', { ...params, confirmation_source: 'interpreter_web' });
-}
+// booking_completed is sent by the server (GA4 Measurement Protocol) wherever a booking is
+// accepted: website, interpreter app, interpreter portal, instant claim. Not sent from here,
+// or it would be counted twice.
 
 /* -------------------------------------------------------------------------- */
 /*                                Link clicks                                 */
