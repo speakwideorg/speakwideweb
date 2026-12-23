@@ -9,7 +9,6 @@ import MessageSessionButton from '@/components/SessionChat/MessageSessionButton'
 import { queryKeys } from '@/config/constants';
 import { useInterpreterData } from '@/hooks/react-query/useVisitor';
 import assest from '@/json/assest';
-import { languageFrom, serviceTypeFrom, trackBookingConfirmed } from '@/lib/analytics';
 import { buildMapsDirectionsUrl } from '@/lib/functions/calendar.lib';
 import { queryClient } from '@/pages/_app';
 import CalenderIcon2 from '@/ui/Icons/CalenderIcon2';
@@ -63,15 +62,8 @@ function RequestSessionDetailContent({ handleToggleDrawer }: { handleToggleDrawe
 
   const approveSessionMutation = useMutation({
     mutationFn: approveSessionApi,
-    onSuccess: (_data, sessionId) => {
-      trackBookingConfirmed(sessionId, {
-        user_type: 'interpreter',
-        service_type: serviceTypeFrom(sessionData?.format?.title),
-        interpretation_language: languageFrom(
-          sessionData?.language_one?.language_display_name,
-          sessionData?.language_two?.language_display_name
-        ),
-      });
+    // booking_completed is counted by the server for every way of accepting (Item 4)
+    onSuccess: () => {
       handleRefetch();
       toast.success('Session request accepted successfully');
     },
